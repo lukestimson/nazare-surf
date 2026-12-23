@@ -196,6 +196,7 @@ const Models = (() => {
   function landH(x, z) {
     const r = -z, sst = Wave.sst, bend = 26 * Math.sin(r * .006) + r * .10, big = fbm(x * .011 + 9, z * .011, 4) - .5, w = 30 + Math.min(230, .33 * Math.max(0, r)) + big * 62;
     const dx = Math.abs(x - bend), gul = (fbm(x * .034 + 3, z * .034, 4) - .5) * 62, e0 = Math.min(w + 26 - dx + gul, (r + 26) * 1.25 + gul * .55), side = .16 * sst(0, 12, e0) + .30 * sst(5, 26, e0) + .34 * sst(20, 44, e0) + .20 * sst(38, 96, e0);
+    if (e0 <= 0 && r < 580 && Math.hypot(x - FORT.x, (z - FORT.z) * .8) > 46 && Math.hypot((x - 3) / 25, (z + 98) / 11) > 1.4) return -3;      // open sea: nothing to sculpt
     const ridge = Math.abs(fbm(x * .05, z * .05, 4) - .5) * 2;
     let top = Wave.lerp(30, 118, sst(80, 330, r)) + (fbm(x * .02, z * .02) - .5) * 14 * sst(100, 260, r);
     const fd = Math.hypot(x - FORT.x, (z - FORT.z) * .8); top = Wave.lerp(FORT.y, top, sst(38, 74, fd));
