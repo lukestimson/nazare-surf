@@ -17,7 +17,7 @@ Your first rides, on the surfboard and on the foil, come with a short lesson tha
 - **Endless:** the same wave with no finish line.
 - **Contest:** three lighthouse waves against seven invented rivals. Your best two scores count.
 - **Free world:** open sea with endless waves. Ride anywhere, launch off a face, land behind it and jump the next one. A crash costs you a moment, not the session.
-- **Hydrofoil:** a motor assisted foil board, simulated from the forces on its wing, mast and hull. Lean to carve, raise and lower the board on its mast, breach the wing to fly, and flip or roll in any direction.
+- **Hydrofoil:** a motor assisted foil board, simulated from the forces on its wing, mast and hull. Lean to carve, lean forward and back to work the board up and down on its mast, pump in rhythm for speed, breach the wing to fly, and flip or roll in any direction.
 
 Choose the swell, the light, and the water: glassy, windy or storm.
 
@@ -58,6 +58,7 @@ Then visit http://localhost:8000.
 | Left, Right | Pick a side, carve, spin in the air |
 | Up, Down | Tuck for speed, stall for the barrel, flip in the air |
 | C | Chase or first person, or the angle during a replay |
+| 1, 2, 3, 4, 5 | First person, chase, wide, lighthouse, in the water |
 | Mouse wheel, plus, minus | Wider or narrower field of view |
 | V, F, R, P, M | Look back, photo mode, restart, pause, mute |
 
@@ -66,7 +67,8 @@ On the hydrofoil:
 | Input | Action |
 |---|---|
 | Left, Right | Lean into a carve, roll in the air |
-| Up, Down | Raise or lower the board, flip in the air |
+| Up, Down | Lean forward, or back to rise. Flip in the air |
+| Up and Down in rhythm | Pump for speed without the motor |
 | Hold Space | Propeller, or a flat spin in the air with Left or Right |
 
 The pause screen has volume, field of view, a balance assist switch for the foil and an option to reverse its Up and Down.
