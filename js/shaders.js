@@ -300,7 +300,7 @@ vec3 printSky(vec3 d){
 vec3 riftSea(vec3 d){ vec3 f=uRift, x=normalize(cross(vec3(0.,1.,0.),f)), y=cross(f,x); float w=dot(d,f); if(w<.05) return mix(uP[0],uP[1],dotz(sat(d.y*.7+.5),60.,.4)); vec2 p=vec2(dot(d,x),dot(d,y))/w*1.05; float r=length(p); vec3 c=slip(p,uSt*1.25); float dk=smoothstep(.55,1.5,r); return mix(c,mix(uP[0],uP[2],dotz(sat(d.y*.8+.4),60.,.4)),step(.5,dk+.5*(dotz(dk,60.,.9)-.5))); }
 void main(){ vec3 d=normalize(vD); if(uCm>.5){ gl_FragColor=vec4(lensUnder(d)>.5?riftSea(d):printSky(d),1.25); return; } if(lensUnder(d)>.5){ gl_FragColor=vec4(uwLight(d),1.); return; } d=normalize(vec3(d.x,max(d.y,.0006),d.z)); float c=dot(d,uSun);
   // the painted sky is only so sharp: crinkle the cloud edges with fine noise and lift their contrast
-  vec2 sp=d.xz/(d.y+.16); vec3 w1=texture2D(uFoam,sp*.62).rgb-.47, w2=texture2D(uFoam,sp*2.3+.3).rgb-.47; vec3 dd=normalize(d+(vec3(w1.g,w1.b*.7,w1.r)*.0085+vec3(w2.g,w2.b*.7,w2.r)*.0040)*smoothstep(.01,.14,d.y)); dd.y=max(dd.y,.0006); vec3 s0=textureLod(uEnv,envUv(dd),0.).rgb, sb=textureLod(uEnv,envUv(dd),3.2).rgb; vec3 sd=s0-sb; vec3 s=s0+(max(sd,0.)*.30+min(sd,0.)*.05)*smoothstep(.0,.10,d.y)+uSunCol*(smoothstep(.99982,.99992,c)*7.+.5*pow(max(c,0.),1800.))*(1.-uCloud*.92); gl_FragColor=vec4(s,1.); }`;
+  vec2 sp=d.xz/(d.y+.16); vec3 w1=texture2D(uFoam,sp*.62).rgb-.47, w2=texture2D(uFoam,sp*2.3+.3).rgb-.47; vec3 dd=normalize(d+(vec3(w1.g,w1.b*.7,w1.r)*.0085+vec3(w2.g,w2.b*.7,w2.r)*.0040)*smoothstep(.01,.14,d.y)); dd.y=max(dd.y,.0006); vec3 s0=textureLod(uEnv,envUv(dd),0.).rgb, sb=textureLod(uEnv,envUv(dd),3.2).rgb; vec3 sd=s0-sb; vec3 s=s0+(max(sd,0.)*.30+min(sd,0.)*.05)*smoothstep(.0,.10,d.y)+uSunCol*(smoothstep(.99982,.99992,c)*7.*(1.-smoothstep(.45,.85,uCloud))+.5*pow(max(c,0.),1800.))*(1.-uCloud*.92); gl_FragColor=vec4(s,1.); }`;
   const envF = common + clouds + `varying vec2 vUv; void main(){ float p=(vUv.x-.5)*2.*PI,e=vUv.y*vUv.y*PI*.5; vec3 d=vec3(cos(e)*cos(p),max(sin(e),.0004),cos(e)*sin(p)); gl_FragColor=vec4(min(skyFull(d),vec3(14.)),1.); }`;
   const quadV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
@@ -477,6 +477,8 @@ void main(){
   col+=uSunCol*pow(sat(dot(N,H)),mix(12.,140.,glo))*glo*sh*.75*step(.001,d);
   col+=skyBase(reflect(-V,N))*(.03+.5*fr)*glo*ao;
   col+=uSunCol*fr*.10*sat(dot(-V,uSun)+.2)*sh*(1.-uRock);
+  if(uNight>.5){ float ln=dot(col,vec3(.25,.55,.20)); col=mix(col,ln*vec3(.72,.92,1.30)*mix(1.,.72,step(.2,uRock)),uRock>.2?.72:.22);
+    if(uRock>.2&&uRock<.5){ col+=vec3(1.5,1.05,.50)*.75*step(.90,vC.r)*step(vC.b,.68); if(vC.r<.055&&vC.b>.065&&vC.b<.095) col+=vec3(1.4,.80,.30)*.95*step(.42,hs(floor(vL.xz/2.6))); } }      // moonlight takes the colour out of things; the lantern and the village windows give some back
   col+=vC*uEmit;
   gl_FragColor=vec4(fogMix(col,vP,uCam),1.);
 }`.replace('uniform vec3 uScatS;', 'uniform vec3 uScatS,uAcc;');
