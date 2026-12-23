@@ -178,6 +178,9 @@ void main(){
     cov+=(1.-smoothstep(0.,46.,dl))*(.30+.38*sw)*(1.-smoothstep(-70.,-45.,vP.z-uZo)); }
   float thr=1.02-cov, F=smoothstep(thr,thr+.30,lace); F=max(F,smoothstep(.55,1.,whit)); F=max(F,smoothstep(.80,1.35,tr)*.55); F=max(F,smoothstep(.72,1.05,vI.y));
   F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near); { float old=(1.-sat(vI.y*2.+tr*1.5+whit))*(1.-smoothstep(.15,.45,steep)); F*=mix(1.,.20+.80*smoothstep(.40,.60,l2*.55+l3*.30+l1*.15),old*mix(.5,1.,near)); } F=max(F,fil*.62);      // old foam on the flats has thinned to lace
+  float lipIn=smoothstep(.385,.43,vQ)*(1.-smoothstep(.56,.62,vQ))*smoothstep(.50,.58,vB)*(1.-smoothstep(1.02,1.12,vB));      // the ceiling of the barrel: thin water, white streaks running with it, solid white only where it falls
+  { float tp=1.-smoothstep(0.,.034,abs(vQ-.42)); if(tp>.01&&vB>.54&&vB<1.04){ float rg=texture2D(uFoam,vec2(c.x/5.7,c.y/23.)+.2).g*.55+texture2D(uFoam,vec2(c.x/1.3,c.y/7.)+.6).g*.45; if(tp>.20+rg*1.35) discard; } }      // the edge of the lip is torn, not cut
+  if(lipIn>.002){ float sk1=texture2D(uFoam,vec2(c.x/4.6,c.y/61.)).g, sk2=texture2D(uFoam,vec2(c.x/12.,c.y/130.)+.4).b, sk3=texture2D(uFoam,vec2(c.x/1.7,c.y/17.)+.7).g, eg=1.-smoothstep(.415,.475,vQ), th=.60-.30*eg-.07*(uFoamy-1.); F=mix(F,smoothstep(th,th+.26,sk1*.52+sk2*.42+sk3*.16*near)*(.72+.28*eg),lipIn); }
 
   if(uCm>.5){
     float Dn=length(uCam-vP), nl=dot(Ng,normalize(vec3(uSun.x,.9,uSun.z*.4-.35)));
@@ -237,7 +240,7 @@ void main(){
     float cav=mix(1.,smoothstep(.18,.62,b1*.6+b2*.4),.55*whit+.2);
     float dif=sat(dot(Nf,L)*.65+.35)*mix(open,1.,.12), tl=pow(sat(dot(-V,L)),4.)*thin;
     vec3 fc=vec3(.86,.90,.92)*(uAmb*(.62+.38*Nf.y)*mix(.5,1.,aoSky)*mix(.45,1.,cav)+uSunCol*(dif*.30+tl*.15)*mix(.55,1.,cav));
-    fc=mix(fc,fc*vec3(.80,.93,.95),1.-cav);
+    fc=mix(fc,fc*vec3(.80,.93,.95),1.-cav); fc+=vec3(.60,.95,.98)*lipIn*(uAmb*.40+uSunCol*(.030+.10*back))*mix(.7,1.,cav);      // daylight through the falling lip
     col=mix(col,fc,F);
   }
   gl_FragColor=vec4(fogMix(col,vP,uCam),1.);
