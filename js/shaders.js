@@ -142,10 +142,11 @@ void main(){
   /* glass stays glass until something breaks it: fresh foam, the churned water behind the break, or a board */
   vec2 fd=abs(vec2(vP.x-uFocus.x,vP.z-uFocus.z)); float nearT=1.-smoothstep(uTrailSize*.36,uTrailSize*.48,max(fd.x,fd.y)); vec2 trk=nearT>0.?texture2D(uTrail,c/uTrailSize).rg*nearT:vec2(0.);
   float rip=1.; if(uRip<.9){ float hurt=max(max(vI.w,smoothstep(.10,.45,vI.y)),max(smoothstep(.04,.55,trk.g),1.-smoothstep(-34.,2.,vS))); rip=mix(uRip,1.,hurt); } else rip=uRip;
-  float tiny=mix(1.,.45,smoothstep(.10,.45,steep)); vec2 sl=s1*.30*mix(.6,1.,mid)+s2*.26*mix(.45,1.,near)*mid+(s3*.17*near+s4*.10*exp(-D/60.))*tiny;
+  float tiny=mix(1.,.45,smoothstep(.10,.45,steep)); vec2 slt=(s3*.17*near+s4*.10*exp(-D/60.))*tiny, sl=s1*.30*mix(.6,1.,mid)+s2*.26*mix(.45,1.,near)*mid;
   if(steep>.05) sl+=texture2D(uNrm,c/vec2(131.,190.)+.21).xy*.30*smoothstep(.05,.5,steep);
-  sl*=mix(.78,1.35,smoothstep(.35,.7,low))*rip;   // gusts roughen the surface in patches
-  sl.y*=mix(1.,.62,steep);                      // water drawn up the face stretches the ripples
+  { float gust=mix(.78,1.35,smoothstep(.35,.7,low))*rip; sl*=gust; slt*=gust; }   // gusts roughen the surface in patches
+  sl.y*=mix(1.,.62,steep); slt.y*=mix(1.,.62,steep); vec2 slm=sl+slt*mix(.22,1.,smoothstep(34.,7.,D)); sl+=slt;      // what the mirror sees: beyond a few metres the finest ripples only blur it
+                      // water drawn up the face stretches the ripples
   vec3 N=normalize(Ng-vTx*sl.x-vTa*sl.y); float jit=length(fwidth(N));      // where neighbouring pixels disagree about the slope, mirror a blurrier sky
   float nv=dot(N,V); if(!under){ float k=.20, w=.5*(nv+sqrt(nv*nv+k*k)); N=normalize(N+V*(w-nv)); nv=max(dot(N,V),.001); }   // ripples facing away are hidden by the ones in front
 
@@ -173,7 +174,7 @@ void main(){
   { vec2 lr=vP.xz-uLand; float rr=max(-lr.y,0.); vec2 ld=vec2(abs(lr.x)-(26.+.30*rr),lr.y-14.); float dl=length(max(ld,0.))+min(max(ld.x,ld.y),0.); float sw=.5+.5*sin(uTime*.55-dl*.10+low*9.);   // surf around the headland
     cov+=(1.-smoothstep(0.,46.,dl))*(.30+.38*sw)*(1.-smoothstep(-70.,-45.,vP.z-uZo)); }
   float thr=1.02-cov, F=smoothstep(thr,thr+.30,lace); F=max(F,smoothstep(.55,1.,whit)); F=max(F,smoothstep(.80,1.35,tr)*.55); F=max(F,smoothstep(.72,1.05,vI.y));
-  F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near); F=max(F,fil*.62);
+  F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near); { float old=(1.-sat(vI.y*2.+tr*1.5+whit))*(1.-smoothstep(.15,.45,steep)); F*=mix(1.,.20+.80*smoothstep(.40,.60,l2*.55+l3*.30+l1*.15),old*mix(.5,1.,near)); } F=max(F,fil*.62);      // old foam on the flats has thinned to lace
 
   if(uCm>.5){
     float Dn=length(uCam-vP), nl=dot(Ng,normalize(vec3(uSun.x,.9,uSun.z*.4-.35)));
@@ -204,9 +205,10 @@ void main(){
   float lz=vP.z-uZo, open=1.; if(uSun.z>.001&&lz<-1.) open=smoothstep(-2.5,2.5,vP.y-uSun.y*lz/uSun.z-vCr+1.); float aoSky=vI.z;   // the crest height comes with the mesh, not from working the wave out again at every pixel
   { vec3 r=uRider.xyz-vP; float t=dot(r,uSun); vec3 o=r-uSun*t; float sw=exp(-max(t,0.)*.05); open*=1.-uRider.w*step(0.,t)*sw*(1.-smoothstep(.25,1.05,length(o*vec3(.8,1.,1.)))); }
   float fres=.02+.98*pow(1.-sat(nv),5.); fres*=mix(.62,.88,near)*(1.-.42*sat(jit*2.2-.12));
-  vec3 R=reflect(-V,N); float Ry=R.y; R.y=sqrt(R.y*R.y+.0064);
+  vec3 Nm=normalize(Ng-vTx*slm.x-vTa*slm.y); { float nm=dot(Nm,V), w=.5*(nm+sqrt(nm*nm+.04)); Nm=normalize(Nm+V*(w-nm)); fres=(.02+.98*pow(1.-sat(dot(Nm,V)),5.))*mix(.62,.88,near); }
+  vec3 R=reflect(-V,Nm); float Ry=R.y; R.y=sqrt(R.y*R.y+.0064);
   float ro=1.; if(R.z>.001&&lz<-1.){ float t=min(-lz/R.z,400.), w=7.+t*.75; ro=mix(1.,smoothstep(-w,w,vP.y+max(Ry,.02)*t-vCr+1.),smoothstep(-.1,.55,R.z)*smoothstep(-1.,-9.,lz)); }
-  float lod=(mix(3.6,.8,near)+1.6*smoothstep(.12,.5,steep)+min(3.2,jit*7.))*mix(.30,1.,min(rip,1.)); vec3 wall=uDeep*(uAmb*2.2+uSunCol*.06)+uScat*(uAmb*(.24+.18*vH)+uSunCol*.014);      // the colour of the wave itself, which is what a steep face mostly mirrors
+  float lod=(mix(4.4,1.9,near)+2.9*smoothstep(.10,.42,steep)+min(2.2,jit*6.))*mix(.24,1.,min(rip,1.)); vec3 wall=uDeep*(uAmb*2.2+uSunCol*.06)+uScat*(uAmb*(.24+.18*vH)+uSunCol*.014);      // the colour of the wave itself, which is what a steep face mostly mirrors
   float lit=max(dot(uAmb,vec3(.333)),0.);
   vec3 bodyC=uDeep*(uAmb*2.0+uSunCol*(.028+.05*open));
   vec3 L=uSun; float back=pow(sat(dot(-V,normalize(L-N*.35))),3.);
@@ -569,17 +571,19 @@ void main(){
   
   /* ---- whitewater: a lit volume marched over the broken-water height field ---- */
   const foamV = common + wave + `uniform float uCx; uniform sampler2D uFT; varying vec3 vP;
-void main(){ float x=uCx+position.x, s=sOf(x), b=bOf(s); b+=bVar(x)*bWin(b); if(b<.52){ gl_Position=vec4(2.,2.,2.,1.); return; } vec4 f=textureLod(uFT,vec2((position.y+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); float am=ampF(s,x)*uScale;
+float dome(float X,float w){ return clamp((textureLod(uFoam,vec2(X/330.+uTime*.004,.37),4.5).b-.5)*1.5+w*.42,-.30,.30); }      // the splash goes up higher in some places than others, in broad domes
+void main(){ float x=uCx+position.x, s=sOf(x), b=bOf(s); b+=bVar(x)*bWin(b); if(b<.52){ gl_Position=vec4(2.,2.,2.,1.); return; } float XX=x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5, fw2=smoothstep(8.,20.,position.y); vec4 f=textureLod(uFT,vec2((position.y+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); vec4 f2=textureLod(uFT,vec2((position.y+fw2*(w1*15.+w2*7.)+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); if(f2.g>.01){ f.r=max(f.r,f2.r); f.g=max(f.g,f2.g); f.a=max(f.a,f2.a); } f.r*=1.+max(0.,fw2*dome(XX,w1))+.10*fw2; float am=ampF(s,x)*uScale;
   float y=f.g>.01?f.r*am+(f.a*1.25+.8)*uScale:f.r*am-3.; vP=vec3(x,y,-position.y*uScale+uZo); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
   const foamF = common + wave + `precision highp sampler3D; uniform sampler3D uVol; uniform sampler2D uFT; uniform float uSteps; varying vec3 vP;
+float dome(float X,float w){ return clamp((textureLod(uFoam,vec2(X/330.+uTime*.004,.37),4.5).b-.5)*1.5+w*.42,-.30,.30); }      // the splash goes up higher in some places than others, in broad domes
 vec4 ft(float d,float b){ return textureLod(uFT,vec2((d+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); }
 float puff(vec3 q){ return textureLod(uVol,q/27.,0.).r*.50+textureLod(uVol,q/9.7+vec3(.3,.3-uTime*.10,.3+uTime*.07),0.).r*.32; }
 void main(){
   vec3 rd=normalize(vP-uCam); if(lensUnder(rd)>.5) discard; float D0=length(vP-uCam);
   float s0=sOf(vP.x), am=ampF(s0,vP.x)*uScale, mx=.5*(uXc+uXl), hw=.5*(uXc-uXl), sc=s0-(sqrt((vP.x-mx)*(vP.x-mx)+144.)-hw), k=uScale; vec3 L2=normalize(uSun+vec3(0.,.9,0.));
-  float t=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.34*k, T=1.; vec3 C=vec3(0.); float px=D0*.0011, far=0., XX=vP.x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5; bool inn=false; float bv=bVar(vP.x);   // no two sections land or explode alike
+  float t=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.34*k, T=1.; vec3 C=vec3(0.); float px=D0*.0011, far=0., XX=vP.x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5; bool inn=false; float bv=bVar(vP.x), dm=dome(XX,w1);   // no two sections land or explode alike
   for(int i=0;i<STEPS;i++){ if(float(i)>uSteps) break;
-    vec3 p=vP+rd*t; float xm=p.x-mx, b=bOf(sqrt(xm*xm+144.)-hw+sc); b+=bv*bWin(b); float dd=(uZo-p.z)/k, fw2=smoothstep(8.,20.,dd); vec4 f=ft(dd+fw2*(w1*15.+w2*7.),b); float h=f.r*am*(1.+fw2*(w1*.9+w2*.8)), A=f.a*k, gap=p.y-h-A*1.15;
+    vec3 p=vP+rd*t; float xm=p.x-mx, b=bOf(sqrt(xm*xm+144.)-hw+sc); b+=bv*bWin(b); float dd=(uZo-p.z)/k, fw2=smoothstep(8.,20.,dd); vec4 f=ft(dd+fw2*(w1*15.+w2*7.),b); float h=f.r*am*(1.+fw2*dm), A=f.a*k, gap=p.y-h-A*1.15;
     if(t>75.*k||p.y<-3.*k) break;
     if(gap>0.||f.g<.01){ t+=max(.55*k,gap*.55); continue; }
     /* the front tumbles down toward the trough, the back is left behind by the wave, and new billows keep boiling up */

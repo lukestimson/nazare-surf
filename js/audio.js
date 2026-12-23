@@ -41,6 +41,7 @@ const Sound = (() => {
   return {
     start, update, style, beat() { if (!mus || !ac) return Math.max(0, 1 - (performance.now() / 1000 % (60 / BPM)) * 4); const d = ac.currentTime - lastK; return d < 0 || d > .3 ? 0 : 1 - d / .3; },
     chime(big) { if (!ac) return; const t = ac.currentTime; (big ? [0, 4, 7, 11, 14, 19] : [7, 14]).forEach((n, i) => { note(hz(n + 36), t + i * .085, .9, .07, 'sine'); note(hz(n + 48), t + i * .085, .4, .02); }); },
+    gate(n = 1) { if (!ac) return; const t = ac.currentTime, k = [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n - 1)]; note(hz(k + 36), t, .35, .09, 'triangle'); note(hz(k + 43), t + .07, .5, .07, 'sine'); },
     squeak() { glide(520, 1500, .13, .16, 0, 'square'); glide(1450, 620, .22, .13, .15, 'square'); }, horn() { for (const f of [311, 392]) { glide(f, f, .16, .07, 0, 'sawtooth'); glide(f, f * .98, .5, .08, .22, 'sawtooth'); } }, boom(v = 1) { burst(150, 1.3, 1.6 * v); burst(1400, 1.1, .5 * v, 'bandpass', 'white'); }, blub() { for (let i = 0; i < 9; i++) glide(300 + Math.random() * 500, 900 + Math.random() * 700, .07, .05, i * .06 + Math.random() * .04); },
     song() { glide(190, 330, 1.5, .15, 0); glide(330, 236, 1.1, .13, 1.5); glide(236, 470, .8, .09, 2.7); glide(95, 165, 1.5, .10, 0); },
     slip() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 9; i++) hit('square', 1400 - i * 120 + Math.random() * 400, 90, .05, .12, t + i * .035); burst(5200, .9, .5, 'bandpass', 'white'); burst(240, 1.1, 1.3); nx = t + .34; st16 = 0; rewrite(); },

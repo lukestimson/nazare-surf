@@ -20,6 +20,12 @@ Misprint works with every ride, swell, light and water setting. It contains flas
 
 It runs in the browser with WebGL 2. There is no build step.
 
+## Dares, gates and medals
+
+Short optional dares appear while you ride, and get harder as you land them. On the hydrofoil, pairs of buoys mark gates that top up the battery. The judges give bronze, silver and gold for every ride and swell size, and the logbook keeps your medals and records. All of it is stored in your browser only.
+
+In the Lighthouse ride the wave eases a little after several wipeouts in a row, and returns to full strength once you make it.
+
 ## Secrets
 
 Twelve things are hidden across the rides. The logbook on the title and pause screens keeps count and gives a hint for each one. Six of them earn a gold board.

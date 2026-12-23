@@ -85,6 +85,10 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 #book{background:#05222ff2;overflow-y:auto;z-index:4}#book.on{pointer-events:auto}#book .in{max-width:1080px;margin:auto;padding:max(28px,5vh) var(--pad)}#book h2{font-size:52px;line-height:1;margin:0 0 6px}#book p{margin:0 0 18px;font-size:17px}
 #bookL{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 34px}#bookL li{padding:11px 0;border-top:1px solid #ffffff2b;color:#b9cfd2}#bookL b{display:block;font-size:18px;font-weight:600}#bookL span{font-size:15px;line-height:1.35;display:block}#bookL li.ok{color:#fff}#bookL li.ok b{color:var(--glow)}
 .mis #book{background:#160b3af5}.mis #bookL li.ok b,.mis #bBook b,.mis #bBookP b{color:#ffe23d}
+#dare{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#05222f99;border-radius:8px;padding:7px 14px 9px;font-size:17px;white-space:nowrap}#dare[hidden]{display:none}#dare b{color:#ffe27a;font-weight:600;margin-left:9px}#dare u{display:block;height:3px;margin-top:6px;background:#ffffff2b;border-radius:2px;overflow:hidden}#dare i{display:block;height:100%;background:#ffe27a}.touch #dare{left:auto;right:20px;top:170px;transform:none;font-size:15px;padding:6px 11px 8px;white-space:normal;max-width:52vw}.mis #dare{background:#fff4dc;color:#160b3a;border:3px solid #160b3a;border-radius:3px}.mis #dare b{color:#c33d06}.mis #dare i{background:#ff6a2b}
+.touch.sea #dare{top:112px}#hud::before{content:"";position:absolute;inset:0 0 auto;height:190px;background:linear-gradient(180deg,#05222f70,#05222f00);z-index:-1}.touch #hud::before{height:330px;background:linear-gradient(180deg,#05222f80,#05222f00)}.mis #hud::before{display:none}
+#medal{font-size:17px;margin:2px 0 6px;color:#cfe0e2}#medal::before{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:8px;vertical-align:-1px;background:#ffffff30}#medal.g::before,#medT .g{background:#f0b93a}#medal.s::before,#medT .s{background:#cfd8dc}#medal.b::before,#medT .b{background:#c98a5a}#medT .g,#medT .s,#medT .b{color:#14212a}
+.lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px 48px;margin-bottom:22px}#book h3{font:600 26px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:8px 0 10px}#medT{border-collapse:separate;border-spacing:4px;font-size:16px;width:100%}#medT th{font-weight:500;text-align:left;color:#cfe0e2;padding:3px 4px}#medT td{text-align:center;background:#ffffff14;border-radius:5px;padding:6px 8px;font-variant-numeric:tabular-nums}
 #fg{display:none}.foil #fg{display:block;position:absolute;right:max(34px,env(safe-area-inset-right,0px));top:50%;width:12px;height:150px;margin-top:-75px;background:#05222f80;border-radius:6px;box-shadow:0 0 0 1px #ffffff40}#fg u{position:absolute;left:0;right:0;bottom:24%;height:44%;background:#46e0c855;border-radius:4px}#fg i{position:absolute;left:-9px;right:-9px;height:6px;margin-bottom:-3px;background:#fff;border-radius:3px;box-shadow:0 1px 6px #0228}#fg span{position:absolute;right:22px;font-size:13px;color:#e3eff0;text-shadow:0 1px 8px #022a;top:-6px}#fg span+span{top:auto;bottom:-6px}#fg.hi i,#fg.lo i{background:#ff8a6a}#fg.air i{background:#ffe27a}
 .foil #hint{bottom:4%}.touch.foil #hint{bottom:34px;left:20px;transform:none;max-width:min(230px,58vw);font-size:15px;text-align:left}.fo{display:none}.foil .fo{display:inline-block}.foil #pStall,.foil #pTuck{display:none}.touch.foil #fg{right:22px;top:36%;height:110px;margin-top:-55px}
 #fx,#cap{display:none}.mis #fx{display:block;position:fixed;inset:0;pointer-events:none;overflow:hidden}
@@ -118,6 +122,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
     <button class="ic" id="bPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
   <div id="pop" aria-live="polite"></div>
+  <div id="dare" hidden><span></span><b></b><u><i></i></u></div>
   <div id="tow"><s></s><i></i></div>
   <div id="hint"></div>
   <div class="bl"><div><div class="num" id="spd">0</div><small>km/h</small></div><div><div class="num" id="hgt">0</div><small>ft of wave below you</small></div><div><div class="bal" id="bal"><i></i></div><small id="balL">Balance</small></div></div>
@@ -140,7 +145,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
       <fieldset><legend>Light</legend><div class="seg" id="oLight"></div></fieldset>
       <fieldset><legend>Ride</legend><div class="seg" id="oMode"></div></fieldset>
       <fieldset><legend>Board</legend><div class="sw" id="oBoard"></div></fieldset>
-      <fieldset><legend>Logbook</legend><div class="seg"><button type="button" id="bBook">Secrets <b id="bookN">0 of 12</b></button></div></fieldset>
+      <fieldset><legend>Logbook</legend><div class="seg"><button type="button" id="bBook">Medals, secrets <b id="bookN">0 of 12</b></button></div></fieldset>
       <fieldset><legend>Picture</legend><div class="seg" id="oQual"></div></fieldset>
       <div class="best"><span id="bestL">Best ride</span><b id="bestV">None yet</b></div>
     </div>
@@ -150,7 +155,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="over" class="layer">
   <div class="in">
     <div>
-      <h2 id="oTitle">Wiped out</h2><div id="judge">0.00</div><div id="oSub"></div>
+      <h2 id="oTitle">Wiped out</h2><div id="judge">0.00</div><div id="medal"></div><div id="oSub"></div>
       <div class="stats" id="stats"></div>
       <ul class="goals" id="goals"></ul>
       <div class="row"><button class="go" id="bAgain">Go again</button><button id="bWatch">Watch replay</button><button id="bSave" hidden>Save cover</button><button id="bMenu">Change swell</button></div>
@@ -162,11 +167,11 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="pause" class="layer"><div class="in">
   <h2>Paused</h2>
   <label id="fovL">Field of view <input type="range" id="fov" min="70" max="130" step="1"><span id="fovV"></span></label><div class="keys" id="keys"></div>
-  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bHelp" class="fo"></button><button id="bInv" class="fo"></button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bBookP">Secrets <b id="bookP">0 of 12</b></button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
+  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bHelp" class="fo"></button><button id="bInv" class="fo"></button><button id="bDare"></button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bBookP">Logbook <b id="bookP">0 of 12</b></button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
 </div></section>
 
 <section id="book" class="layer"><div class="in">
-  <h2>Secrets</h2><p>Twelve things are hiding out here. Six of them earn a gold board.</p><ul id="bookL"></ul>
+  <h2>Logbook</h2><div class="lb"><div><h3>Medals</h3><table id="medT"></table></div><div><h3>Your records</h3><div class="stats" id="life"></div></div></div><h3>Secrets</h3><p>Twelve things are hiding out here. Six of them earn a gold board.</p><ul id="bookL"></ul>
   <div class="row"><button class="go" id="bBookX">Close</button></div>
 </div></section>
 

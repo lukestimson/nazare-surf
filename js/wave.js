@@ -102,7 +102,7 @@ const Wave = (() => {
      r: height, g: how much foam is there, b: distance along the surface from the crest, a: size of the billows */
   for (let j = 0; j < NB; j++) {
     const b = j / (NB - 1) * 2, e = Math.max(0, b - 1), ds = -80 * Math.log(1 - Math.min(e, .9995)), tau = ds / 15, hs = [];
-    const Fp = e > 0 ? 27 + 15 * Math.pow(e, .8) : 26, up = Math.max(0, 23 * tau - 6.4 * tau * tau) * (b >= 1 ? 1 : 0), cS = 25 + 5.5 * tau, wS = 4.5 + 4.2 * tau;
+    const Fp = e > 0 ? 27 + 15 * Math.pow(e, .8) : 26, up = Math.max(0, 28 * tau - 5.8 * tau * tau) * (b >= 1 ? 1 : 0), cS = 25 + 5.5 * tau, wS = 4.5 + 4.2 * tau;
     for (let i = 0; i < FW; i++) {
       const d = D0 + DW * i / (FW - 1); let y = -4;
       for (let k = 1; k < NQ; k++) { const o = (j * NQ + k) * 4, a0 = pos[o - 4], a1 = pos[o]; if ((a0 - d) * (a1 - d) <= 0 && a0 !== a1) y = Math.max(y, pos[o - 3] + (pos[o + 1] - pos[o - 3]) * (d - a0) / (a1 - a0)); }
@@ -115,7 +115,7 @@ const Wave = (() => {
       // before it lands, the lip turns to foam from the falling edge back
       const dl = 9.4 * 2.62 * clamp((b - .42) / .58, 0, 1), lip = b > .5 && b < 1.12 ? sst(.10, .62, (b - .66) / .34 - .62 * (1 - clamp((d + 5) / Math.max(4, dl + 5), 0, 1))) * sst(-9, -3, d) * sst(dl + .4, dl - 2.2, d) * sst(1.12, 1.02, b) : 0;
       foamT[o] = hs[i]; foamT[o + 1] = Math.max(on * (1 - .50 * sst(.45, 1, e)), lip * .92); foamT[o + 2] = sg[i];
-      foamT[o + 3] = on * (1.1 + 2.7 * sst(1, 1.10, b) - 1.7 * sst(.35, 1, e)) * (.45 + .55 * sst(-16, 4, d)) + 2.4 * up / 20 * Math.exp(-Math.pow((d - cS) / wS, 2)); foamT[o + 3] = Math.max(foamT[o + 3], lip * 1.5);
+      foamT[o + 3] = on * (1.1 + 2.7 * sst(1, 1.10, b) - 1.7 * sst(.35, 1, e)) * (.45 + .55 * sst(-16, 4, d)) + 3.1 * up / 28 * Math.exp(-Math.pow((d - cS) / wS, 2)); foamT[o + 3] = Math.max(foamT[o + 3], lip * 1.5);
     }
   }
 
