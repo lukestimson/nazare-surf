@@ -76,7 +76,7 @@ const Models = (() => {
   }
   let bodyG = null;
   function bodyGeo() {
-    if (bodyG) return bodyG; const parts = [[suitS, [-.68, .06, -.16], [.68, 1.60, .17], .0125, 0], [vestS, [-.24, 1.03, -.20], [.24, 1.50, .19], .0110, 1], [handS, [.36, 1.00, -.07], [.74, 1.18, .11], .0062, 2, 1], [headS, [-.10, 1.52, -.12], [.10, 1.83, .13], .0060, 2], [helmS, [-.13, 1.55, -.15], [.13, 1.86, .13], .0075, 3], [bootS, [.03, -.01, -.12], [.19, .21, .21], .0090, 4, 1]];
+    if (bodyG) return bodyG; const parts = [[suitS, [-.68, .06, -.16], [.68, 1.60, .17], .0150, 0], [vestS, [-.24, 1.03, -.20], [.24, 1.50, .19], .0135, 1], [handS, [.36, 1.00, -.07], [.74, 1.18, .11], .0074, 2, 1], [headS, [-.10, 1.52, -.12], [.10, 1.83, .13], .0070, 2], [helmS, [-.13, 1.55, -.15], [.13, 1.86, .13], .0088, 3], [bootS, [.03, -.01, -.12], [.19, .21, .21], .0105, 4, 1]];
     const cols = ['#15191e', '#ffffff', '#b07a58', '#f2f4f2', '#0c0e11'].map(col), P = [], N = [], C = [], A = [], BI = [], BW = [], I = [];
     const add = (g, part, mir) => { const b = P.length / 3, n = g.P.length / 3; for (let i = 0; i < n; i++) { const x = g.P[i * 3] * mir, y = g.P[i * 3 + 1], z = g.P[i * 3 + 2]; P.push(x, y, z); N.push(g.N[i * 3] * mir, g.N[i * 3 + 1], g.N[i * 3 + 2]); C.push(...cols[part]); A.push(g.A[i], part); let w = weights(x, y, z); if (part === 3 || part === 2 && y > 1.5) { w.fill(0); w[2] = 1; if (part === 2 && y < 1.6) { const k = Wave.sst(1.53, 1.60, y); w[2] = k; w[1] = 1 - k; } } if (part === 4) { w.fill(0); const k = Wave.sst(.16, .09, y), q = x > 0 ? 9 : 12; w[q + 1] = 1 - k; w[q + 2] = k; } if (part === 1) { w[3] = w[4] = w[5] = w[6] = w[7] = w[8] = 0; }
       const r = [...w].map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).slice(0, 4), t = r.reduce((s, a) => s + a[0], 0) || 1; for (const a of r) { BI.push(a[1]); BW.push(a[0] / t); } } for (let i = 0; i < g.I.length; i += 3) mir > 0 ? I.push(g.I[i] + b, g.I[i + 1] + b, g.I[i + 2] + b) : I.push(g.I[i] + b, g.I[i + 2] + b, g.I[i + 1] + b); };
@@ -88,10 +88,10 @@ const Models = (() => {
   const v3 = a => new V3(...a), REST = (() => { const r = [], z = new V3(0, 0, 1), y = new V3(0, 1, 0), set = (i, o, d, f) => { r[i] = frameM(new T.Matrix4(), v3(o), d, f).invert(); }; set(0, [0, .975, 0], y, z); set(1, [0, 1.20, 0], y, z); set(2, [0, 1.57, 0], y, z);
     for (const [s, o, q] of [[1, 3, 9], [-1, 6, 12]]) { const f = a => [a[0] * s, a[1], a[2]], d = (a, b) => v3(f(b)).sub(v3(f(a))); set(o, f(SH), d(SH, EL), z); set(o + 1, f(EL), d(EL, WR), z); set(o + 2, f(WR), v3(f(AD)), z); set(q, f(HP), d(HP, KN), z); set(q + 1, f(KN), d(KN, AN), z); set(q + 2, f(AN), y, z); } return r; })();
   function rider(o) {
-    const g = new T.Group(), bones = Array.from({ length: 15 }, () => new T.Matrix4()), extra = { uBones: { value: bones }, uAcc: { value: new V3(...col(o.accent || '#d8322a')) } }, geo = bodyGeo();
+    const g = new T.Group(), bones = Array.from({ length: 15 }, () => new T.Matrix4()), extra = { uBones: { value: bones }, uAcc: { value: new V3(...col(o.accent || '#d8322a')) }, uVar: { value: 0 }, uEcho: { value: o.echo ?? -1 } }, geo = bodyGeo();
     const me = new T.Mesh(geo, mk({ gloss: .3, defines: { SKIN: 1 }, extra })); me.frustumCulled = false; g.add(me);
     if (o.ghost) { const gh = new T.Mesh(geo, mk({ gloss: .3, defines: { SKIN: 1, GHOST: 1 }, extra, ghost: 1 })); gh.frustumCulled = false; gh.renderOrder = 6; g.add(gh); g.userData.ghost = gh; }
-    const hand = new T.Object3D(), head = new T.Object3D(); g.add(hand, head); g.userData.m = { hdF: hand, head }; g.userData.bones = bones; return g;
+    const hand = new T.Object3D(), head = new T.Object3D(); g.add(hand, head); g.userData.m = { hdF: hand, head }; g.userData.bones = bones; g.userData.uVar = extra.uVar; return g;
   }
   const _d = new V3(), _b = new V3(), _c = new V3(), _m = new T.Matrix4(), n = () => new V3();
   function ik(root, target, l1, l2, pole, mid, end, out) {

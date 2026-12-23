@@ -5,7 +5,7 @@
 <title>Nazaré big wave</title>
 <meta name="claude:search" content="A 3D big wave surfing game set at Praia do Norte, Nazaré, Portugal. You are towed into a wave up to 100 feet tall that breaks both left and right, then carve, launch airs, ride the barrel and outrun the breaking lip toward the lighthouse. Realistic ocean, sunset, storm and moonlight looks, glassy, windy and storm water, a free world mode with endless waves to jump, an underwater view inside the wave with manta rays, replays, a photo mode and a magazine cover of your best moment. Similar to an arcade surfing simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--red:#d9301f;--foam:#f5f8f7;--deep:#05222f;--sea:#0a4a58;--glow:#35d0bf;--pad:max(20px,env(safe-area-inset-left,0px))}
 *{box-sizing:border-box;min-width:0}
@@ -81,7 +81,23 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 @media(max-width:820px){#title{background:linear-gradient(180deg,#05222f00 18%,#05222fc2 40%,#05222fe8 64%,#05222ff5)}#title .in{grid-template-columns:minmax(0,1fr)}.go{justify-self:start}.opts{gap:10px 20px}.best{margin-left:0;text-align:left}#over .in{grid-template-columns:minmax(0,1fr)}#over{background:#05222fc4}#cover{display:block;width:150px;grid-row:1}#title p{font-size:16px;margin-top:8px}#map{width:160px;height:60px}html:not(.touch) #route{top:76px;width:44vw}}
 @media(max-width:480px){#title .opts fieldset:last-of-type{display:none}#title legend{margin-bottom:2px}.seg button{padding:0 10px;font-size:15px}.go{width:100%}#hud .bl{gap:14px}}
 @media(max-height:480px){#title h1{font-size:54px}#title p{display:none}.go{min-height:48px}.opts{padding-top:8px;gap:6px 18px}#over .in{grid-template-columns:minmax(0,1fr) auto;align-items:start}#cover{width:150px;grid-row:auto}.touch #hint{bottom:24px}.touch #hud .bl{top:112px;gap:4px}#hud .num{font-size:34px}#pad button{width:66px;height:66px}#pJump{width:78px!important;height:78px!important;bottom:20px}#pStall{bottom:108px}#pTuck{right:110px}#title .in{grid-template-columns:minmax(0,1fr) auto;gap:8px 20px}legend{display:none}}
-@media(prefers-reduced-motion:reduce){#pop span{animation-duration:1.5s;animation-name:pf}@keyframes pf{0%,100%{opacity:0}15%,80%{opacity:1}}}
+#fx,#cap{display:none}.mis #fx{display:block;position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.wd{position:absolute;width:clamp(150px,19vw,290px);height:clamp(104px,13vw,200px);margin:-6vw 0 0 -9vw;display:grid;place-items:center;transform:rotate(var(--r));animation:wd .95s steps(11) both}.wd.big{width:clamp(200px,28vw,440px);height:clamp(140px,19vw,300px);margin:-9vw 0 0 -14vw}
+.wd i{position:absolute;inset:0;background:var(--i)}.wd i.in{inset:7px;background:radial-gradient(circle,var(--i) 24%,transparent 26%) 0 0/9px 9px,var(--b);background-blend-mode:soft-light}
+.wd b{position:relative;font:400 clamp(27px,4.1vw,62px)/.92 Bangers,Impact,"Arial Narrow",sans-serif;letter-spacing:.02em;color:var(--p);text-align:center;-webkit-text-stroke:clamp(5px,.6vw,9px) var(--i);paint-order:stroke fill;text-shadow:4px 4px 0 var(--i)}.wd.big b{font-size:clamp(36px,6vw,92px)}
+@keyframes wd{0%{opacity:0;transform:rotate(calc(var(--r)*-2)) scale(.2)}14%{opacity:1;transform:rotate(calc(var(--r)*1.4)) scale(1.16)}28%{transform:rotate(var(--r)) scale(1)}78%{opacity:1;transform:rotate(calc(var(--r)*1.1)) scale(1.03)}100%{opacity:0;transform:rotate(calc(var(--r)*1.6)) scale(1.3)}}
+.mis #cap{display:block;position:fixed;left:var(--pad);bottom:clamp(96px,17vh,150px);max-width:min(400px,70vw);background:#ffe9a8;color:#1b0f3d;border:3px solid #1b0f3d;box-shadow:5px 5px 0 #1b0f3d;padding:8px 14px;font:400 21px/1.15 Bangers,Impact,sans-serif;letter-spacing:.03em;transform:translateX(calc(-100% - 60px)) rotate(-1.5deg);transition:transform .28s steps(5);pointer-events:none;z-index:2}.mis #cap.on{transform:rotate(-1.5deg)}.mis.touch #cap{bottom:auto;top:322px;font-size:17px;max-width:46vw}
+.mis h1,.mis h2,.mis .num,.mis button.go,.mis #mult,.mis #pop,.mis #judge,.mis .stats b,.mis .best b,.mis #waves b{font-family:Bangers,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.02em}
+.mis #title h1{color:#fff4dc;text-transform:uppercase;line-height:1.02;padding:.06em .12em 0 0;width:max-content;transform:rotate(-2deg);transform-origin:0 100%;text-shadow:-5px 3px 0 #ff6a2b,6px -2px 0 #19c9b0,0 0 0 #160b3a;filter:drop-shadow(5px 6px 0 #160b3a);animation:reg 5s steps(1) infinite}
+@keyframes reg{0%,87%{text-shadow:-5px 3px 0 #ff6a2b,6px -2px 0 #19c9b0}88%{text-shadow:-16px 2px 0 #ff6a2b,13px -5px 0 #19c9b0}91%{text-shadow:9px -4px 0 #ff6a2b,-11px 3px 0 #19c9b0}94%{text-shadow:-5px 3px 0 #ff6a2b,6px -2px 0 #19c9b0}}
+.mis #title{background:linear-gradient(180deg,#160b3a00 30%,#160b3ab8 58%,#160b3aee 82%)}.mis #over{background:linear-gradient(90deg,#160b3af0,#160b3ac0 46%,#160b3a00 78%)}.mis #pause{background:#160b3ae0}
+.mis .go{background:#ff6a2b;color:#160b3a;border:4px solid #160b3a;border-radius:4px;box-shadow:6px 6px 0 #fff4dc;transform:rotate(-1.5deg);font-size:31px}.mis .go:hover{background:#ffe23d}
+.mis .seg button,.mis .row button:not(.go),.mis .ic,.mis #rep button{border-radius:2px;border:2px solid #fff4dc55}.mis .seg button[aria-pressed=true]{background:#ffe23d;color:#160b3a;border-color:#160b3a}
+.mis #hud .num{color:#fff4dc;-webkit-text-stroke:7px #160b3a;paint-order:stroke fill;text-shadow:4px 4px 0 #160b3a}.mis #mult{color:#ffe23d;-webkit-text-stroke:5px #160b3a;paint-order:stroke fill}.mis #hud small,.mis #waves{background:#160b3a;color:#fff4dc;padding:1px 7px;width:max-content}.mis #pop span{-webkit-text-stroke:8px #160b3a;paint-order:stroke fill;color:#ffe23d;text-shadow:5px 5px 0 #160b3a;transform:rotate(-3deg)}.mis #pop small{color:#fff4dc}.mis #hint{background:#fff4dc;color:#160b3a;border:3px solid #160b3a;border-radius:3px;box-shadow:5px 5px 0 #160b3a;font-weight:600}.mis #hint b{color:#c33d06}
+.mis .bal{border:2px solid #160b3a;height:12px;border-radius:0;background:#fff4dc}.mis .bal i{background:#19c9b0}.mis #cover{border:5px solid #160b3a;box-shadow:10px 10px 0 #ff6a2b}
+@media(max-width:820px){.mis #title{background:linear-gradient(180deg,#160b3a00 10%,#160b3ad0 30%,#160b3aee 60%)}}
+@media(prefers-reduced-motion:reduce){.mis #title h1{animation:none}.wd{animation-timing-function:linear}
+#pop span{animation-duration:1.5s;animation-name:pf}@keyframes pf{0%,100%{opacity:0}15%,80%{opacity:1}}}
 </style>
 </head>
 <body>
@@ -103,13 +119,16 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
   <div id="pad"><div id="stick"><i></i></div><button id="pStall">Stall</button><button id="pTuck">Tuck</button><button id="pJump">Jump</button></div>
 </section>
 
+<div id="fx" aria-hidden="true"></div><div id="cap" aria-hidden="true"></div>
+
 <section id="title" class="layer">
   <claude-share id="shr"></claude-share>
   <div class="in">
-    <div><h1>Nazaré</h1><p>A hundred feet of Atlantic. Tow in and outrun the lip to the lighthouse, or roam the open sea and jump every wave that comes.</p></div>
+    <div><h1 id="ttl">Nazaré</h1><p id="sub">A hundred feet of Atlantic. Tow in and outrun the lip to the lighthouse, or roam the open sea and jump every wave that comes.</p></div>
     <button class="go" id="bGo">Tow in</button>
     <div class="opts">
       <fieldset><legend>Swell</legend><div class="seg" id="oSize"></div></fieldset>
+      <fieldset><legend>Look</legend><div class="seg" id="oLook"></div></fieldset>
       <fieldset><legend>Water</legend><div class="seg" id="oWater"></div></fieldset>
       <fieldset><legend>Light</legend><div class="seg" id="oLight"></div></fieldset>
       <fieldset><legend>Ride</legend><div class="seg" id="oMode"></div></fieldset>

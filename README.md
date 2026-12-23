@@ -8,6 +8,13 @@ A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 10
 
 Choose the swell, the light, and the water: glassy, windy or storm.
 
+## Two looks
+
+- **Real:** the Atlantic, as close to a photograph as the browser allows.
+- **Misprint:** an original comic universe whose colour plates never line up. You ride as Overprint, a masked surfer in a mint visor and a striped scarf. Waves and sky glitch, paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride.
+
+Misprint works with every ride, swell, light and water setting. It contains flashing frames. They are switched off when your system asks for reduced motion.
+
 **[Play it here](https://lukestimson.github.io/nazare-surf/)**
 
 It runs in the browser with WebGL 2. There is no build step.
@@ -40,7 +47,7 @@ Touch controls and gamepads are supported.
 | File | What it holds |
 |---|---|
 | `js/wave.js` | The wave shape shared by the graphics and the physics |
-| `js/shaders.js` | Water, whitewater, mist, sky, underwater and post effects |
+| `js/shaders.js` | Water, whitewater, mist, sky, underwater, post effects and the Misprint look |
 | `js/models.js` | Surfer, boards, jet ski, headland, fort, manta rays |
 | `js/audio.js` | Synthesized sound |
 | `js/game.js` | Game loop, physics, scoring, cameras, replay, menus |
