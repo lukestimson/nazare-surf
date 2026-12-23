@@ -9,7 +9,7 @@ const Sound = (() => {
     const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; out = ac.createGain(); out.gain.value = on ? .8 * vol : 0; N.lp = ac.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = 20000; N.lp.Q.value = .4; // a soft ceiling after the compressor: loud moments round off instead of crackling
     const lim = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2.2, y = Math.abs(x); cv[i] = Math.sign(x) * (y < .6 ? y : .6 + .37 * Math.tanh((y - .6) / .37)); } lim.curve = cv; lim.oversample = '2x'; const pre = ac.createGain(); pre.gain.value = 1 / 2.2; out.connect(N.lp).connect(cp).connect(pre).connect(lim).connect(ac.destination);
     const dl = ac.createDelay(.2), fb = ac.createGain(), ef = ac.createBiquadFilter(); dl.delayTime.value = .052; fb.gain.value = .38; ef.type = 'lowpass'; ef.frequency.value = 1100; N.echo = ac.createGain(); N.echo.gain.value = 0; N.pan = ac.createStereoPanner ? ac.createStereoPanner() : Object.assign(ac.createGain(), { pan: { setTargetAtTime() {} } }); N.pan.connect(out); N.pan.connect(N.echo).connect(dl).connect(ef).connect(out); ef.connect(fb).connect(dl);
-    bus = ac.createGain(); bus.gain.value = mus ? .62 : 0; bus.connect(out);
+    bus = ac.createGain(); bus.gain.value = .62 * mus; bus.connect(out);
     const white = buf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
     const brown = buf(5, d => { let l = 0; for (let i = 0; i < d.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.4; } const n = 4000; for (let i = 0; i < n; i++) d[i] = d[i] * i / n + d[d.length - n + i] * (1 - i / n); });
     const pink = buf(6, d => { let a = 0, b = 0, c = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = .99765 * a + w * .0990460; b = .96300 * b + w * .2965164; c = .57000 * c + w * 1.0526913; d[i] = (a + b + c + w * .1848) * .16; } const n = 6000; for (let i = 0; i < n; i++) d[i] = d[i] * i / n + d[d.length - n + i] * (1 - i / n); });
@@ -25,7 +25,7 @@ const Sound = (() => {
   let boomT = 0, gullT = 4, slapT = 0;
   function update(m) {
     if (!ac) return; const T = ac.currentTime, c = m.close, tb = m.tube, L = m.live * 1.7, dry = m.under ? .25 : 1;
-    lev += (Math.min(1, m.live * (.28 + .09 * (m.combo || 1)) + .25 * (m.speed > 24 ? 1 : 0)) - lev) * .02; if (bus && mus) to(bus.gain, L > 0 ? .62 : .10, .2); to(N.lp.frequency, m.under ? 420 : 20000, m.under ? .05 : .09);
+    lev += (Math.min(1, m.live * (.28 + .09 * (m.combo || 1)) + .25 * (m.speed > 24 ? 1 : 0)) - lev) * .02; if (bus && mus) to(bus.gain, (L > 0 ? .62 : .10) * mus, .2); to(N.lp.frequency, m.under ? 420 : 20000, m.under ? .05 : .09);
     // the wave: a floor you feel, a churning body, water tearing, foam fizzing
     const s1 = 1 + .34 * wan(T, 1.6), s2 = 1 + .55 * wan(T, 2.9, 1), s3 = 1 + .6 * wan(T, .8, 2); to(N.pan.pan, (m.side || 0) * .38, .4);
     to(N.roar.g.gain, L * (.13 + .40 * c) * s1); to(N.roar.f.frequency, (220 + 520 * c) * (1 - .4 * tb)); to(N.rumble.g.gain, L * (.15 + .62 * c) * (1 + .2 * wan(T, .7, 3)));
@@ -45,7 +45,7 @@ const Sound = (() => {
   function glide(a, b, d, v, w = 0, type = 'sine', pan = 0) { if (!ac) return; const t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d); f.type = 'lowpass'; f.frequency.value = 2600; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.25, d * .3)); g.gain.linearRampToValueAtTime(0, t + d); o.connect(f).connect(g); at(g, pan); o.start(t); o.stop(t + d + .05); }
   const at = (g, pan) => { if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p).connect(out); } else g.connect(out); };
   function burst(fq, d, v, type = 'lowpass', b = 'brown', pan = 0) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = N[b]; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(fq, ac.currentTime); f.frequency.exponentialRampToValueAtTime(Math.max(60, fq * .25), ac.currentTime + d); const g = ac.createGain(); g.gain.setValueAtTime(v, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); s.connect(f).connect(g); at(g, pan); s.start(0, Math.random() * 2); s.stop(ac.currentTime + d); }
-  /* Misprint's soundtrack is generated as you play: swung drums, a sub line and clipped chords in a minor mode, original and never
+  /* The Spidey-Verse soundtrack is generated as you play: swung drums, a sub line and clipped chords in a minor mode, original and never
      quite the same twice. It opens up with speed and combo and goes under water with you. */
   const BPM = 96, S16 = 60 / BPM / 4; let mus = 0, bus = null, nx = 0, st16 = 0, bar = 0, lev = .5, lastK = -9, tid = 0; const ROOT = [0, 0, -4, 3, 5, -2], hz = n => 48.999 * Math.pow(2, n / 12);
   let prog = [0, -4, 3, -2], line = [];
@@ -57,7 +57,7 @@ const Sound = (() => {
       if (line[i] != null) { const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'square'; o.frequency.value = hz(r + line[i]); f.type = 'lowpass'; f.frequency.value = 240 + 380 * lev; g.gain.setValueAtTime(.30, t); g.gain.exponentialRampToValueAtTime(.001, t + S16 * 2.4); o.connect(f).connect(g).connect(bus); o.start(t); o.stop(t + S16 * 2.6); }
       if (lev > .35 && (i === 2 || i === 11 && bar % 2)) chord(r, t, .26 + .2 * lev, .035 + .035 * lev); if (lev > .75 && i % 4 === 2) note(hz(r + 36 + [0, 3, 7, 10][st16 / 4 % 4 | 0]), t, .16, .03, 'square'); st16++; nx += S16; if (st16 % 16 === 0) { bar++; if (bar % 8 === 0) rewrite(); } }
   }
-  function style(v) { mus = v; if (tid) clearInterval(tid); tid = v ? setInterval(seq, 40) : 0; if (bus) to(bus.gain, v ? .62 : 0, .2); }
+  function style(v) { const on = mus > 0; mus = v; if (on !== v > 0 || !v) { if (tid) clearInterval(tid); tid = v ? setInterval(seq, 40) : 0; } if (bus) to(bus.gain, .62 * v, .2); }
   const SC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
   return {
     start, update, style, beat() { if (!mus || !ac) return Math.max(0, 1 - (performance.now() / 1000 % (60 / BPM)) * 4); const d = ac.currentTime - lastK; return d < 0 || d > .3 ? 0 : 1 - d / .3; },

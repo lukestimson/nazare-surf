@@ -9,7 +9,7 @@ A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 10
 | | |
 |---|---|
 | ![First person, deep in the barrel](docs/first-person.jpg) | ![The fort, the crowd and a breaking wave](docs/headland.jpg) |
-| ![Hydrofoil at sunset](docs/hydrofoil.jpg) | ![The Misprint comic look](docs/misprint.jpg) |
+| ![Hydrofoil at sunset](docs/hydrofoil.jpg) | ![Spidey-Verse at 58: the drawn world opening through a web around the surfer](docs/spidey-verse.jpg) |
 
 Your first rides, on the surfboard and on the foil, come with a short lesson that waits for you at each step.
 
@@ -24,9 +24,14 @@ Choose the swell, the light, and the water: glassy, windy or storm.
 ## Two looks
 
 - **Real:** the Atlantic, as close to a photograph as the browser allows.
-- **Misprint:** an original comic universe whose colour plates never line up. You ride as Overprint, a masked surfer in a mint visor and a striped scarf. Waves and sky glitch, paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
+- **Spidey-Verse:** a drawn world leaking into the real one, on a slider from 0 to 100. The two are divided by a web that hangs on the surfer, and airs, barrels and big tricks tear it wider for a moment.
+  - **1 to 20:** a real wave with small printing faults: a few dots, thin ink on the skyline, a thread of silk off the lip when you launch, and marks round your head when you are about to be hit.
+  - **21 to 70:** cells of the web open into the drawn world and close again as you ride.
+  - **71 to 100:** mostly ink, then all of it.
 
-Misprint works with every ride, swell, light and water setting. It contains flashing frames. They are switched off when your system asks for reduced motion.
+At the top you ride as Overprint, an original masked surfer in a mint visor and a striped scarf. Paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
+
+Set it on the title screen, drag it on the pause screen, or press comma and period while you ride. It works with every ride, swell, light and water setting. The higher settings contain flashing frames, which are switched off when your system asks for reduced motion. The characters, art and sound are original, and the game is not connected with any film or comic publisher.
 
 It runs in the browser with WebGL 2. There is no build step.
 
@@ -60,6 +65,7 @@ Then visit http://localhost:8000.
 | C | Chase or first person, or the angle during a replay |
 | 1, 2, 3, 4, 5 | First person, chase, wide, lighthouse, in the water |
 | Mouse wheel, plus, minus | Wider or narrower field of view |
+| Comma, period | Less or more Spidey-Verse |
 | V, F, R, P, M | Look back, photo mode, restart, pause, mute |
 
 On the hydrofoil:
@@ -71,7 +77,7 @@ On the hydrofoil:
 | Up and Down in rhythm | Pump for speed without the motor |
 | Hold Space | Propeller, or a flat spin in the air with Left or Right |
 
-The pause screen has volume, field of view, a balance assist switch for the foil and an option to reverse its Up and Down.
+The pause screen has volume, field of view, the Spidey-Verse slider, a balance assist switch for the foil and an option to reverse its Up and Down.
 
 Touch controls and gamepads are supported.
 
@@ -80,7 +86,7 @@ Touch controls and gamepads are supported.
 | File | What it holds |
 |---|---|
 | `js/wave.js` | The wave shape shared by the graphics and the physics |
-| `js/shaders.js` | Water, whitewater, mist, sky, underwater, post effects and the Misprint look |
+| `js/shaders.js` | Water, whitewater, mist, sky, underwater, post effects and the Spidey-Verse look |
 | `js/models.js` | Surfer, boards, jet ski, headland, fort, manta rays |
 | `js/audio.js` | Synthesized sound |
 | `js/game.js` | Game loop, physics, scoring, cameras, replay, menus |
