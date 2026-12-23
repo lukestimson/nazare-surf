@@ -1,12 +1,12 @@
 /* All sound is synthesised: roar, wind, board hiss, ski engine, crowd, and chimes for tricks. */
 const Sound = (() => {
-  let ac, out, N = {}, on = true;
+  let ac, out, N = {}, on = true, vol = 1;
   const buf = (sec, f) => { const b = ac.createBuffer(2, ac.sampleRate * sec, ac.sampleRate); for (let c = 0; c < 2; c++) f(b.getChannelData(c)); return b; };
   function loop(b, type, freq, q, dest) { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(dest || out); s.start(0, Math.random() * 2); return { s, f, g }; }
   function start() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; out = ac.createGain(); out.gain.value = on ? .8 : 0; N.lp = ac.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = 20000; N.lp.Q.value = .4; // a soft ceiling after the compressor: loud moments round off instead of crackling
+    const cp = ac.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; out = ac.createGain(); out.gain.value = on ? .8 * vol : 0; N.lp = ac.createBiquadFilter(); N.lp.type = 'lowpass'; N.lp.frequency.value = 20000; N.lp.Q.value = .4; // a soft ceiling after the compressor: loud moments round off instead of crackling
     const lim = ac.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2.2, y = Math.abs(x); cv[i] = Math.sign(x) * (y < .6 ? y : .6 + .37 * Math.tanh((y - .6) / .37)); } lim.curve = cv; lim.oversample = '2x'; const pre = ac.createGain(); pre.gain.value = 1 / 2.2; out.connect(N.lp).connect(cp).connect(pre).connect(lim).connect(ac.destination);
     const dl = ac.createDelay(.2), fb = ac.createGain(), ef = ac.createBiquadFilter(); dl.delayTime.value = .052; fb.gain.value = .38; ef.type = 'lowpass'; ef.frequency.value = 1100; N.echo = ac.createGain(); N.echo.gain.value = 0; N.pan = ac.createStereoPanner ? ac.createStereoPanner() : Object.assign(ac.createGain(), { pan: { setTargetAtTime() {} } }); N.pan.connect(out); N.pan.connect(N.echo).connect(dl).connect(ef).connect(out); ef.connect(fb).connect(dl);
     bus = ac.createGain(); bus.gain.value = mus ? .62 : 0; bus.connect(out);
@@ -74,6 +74,6 @@ const Sound = (() => {
     slap(k) { if (!ac || ac.currentTime < slapT) return; slapT = ac.currentTime + .09; burst(380 + 260 * Math.random(), .10, .5 * k); burst(1500 + 900 * Math.random(), .07, .16 * k, 'bandpass', 'white'); },
     cheer(v = 1) { if (!ac) return; const t = ac.currentTime; for (const [fr, q, a] of [[820, 3, .5], [1250, 4, .35], [2300, 5, .14]]) { const s = ac.createBufferSource(); s.buffer = N.white; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q; f.frequency.linearRampToValueAtTime(fr * 1.2, t + .8); f.frequency.linearRampToValueAtTime(fr * .85, t + 3); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a * v * .55, t + .5); g.gain.exponentialRampToValueAtTime(.001, t + 3.2); s.connect(f).connect(g).connect(out); s.start(0, Math.random()); s.stop(t + 3.3); } },
     shutter() { burst(5200, .06, .35, 'highpass', 'white'); },
-    set(v) { on = v; if (ac) to(out.gain, v ? .8 : 0, .05); }, get on() { return on; }
+    set(v) { on = v; if (ac) to(out.gain, v ? .8 * vol : 0, .05); }, volume(v) { vol = v * v; if (ac && on) to(out.gain, .8 * vol, .05); }, get on() { return on; }
   };
 })();
