@@ -145,6 +145,9 @@ void main(){
   float tiny=mix(1.,.45,smoothstep(.10,.45,steep)); vec2 slt=(s3*.17*near+s4*.10*exp(-D/60.))*tiny, sl=s1*.30*mix(.6,1.,mid)+s2*.26*mix(.45,1.,near)*mid;
   if(steep>.05) sl+=texture2D(uNrm,c/vec2(131.,190.)+.21).xy*.30*smoothstep(.05,.5,steep);
   { float gust=mix(.78,1.35,smoothstep(.35,.7,low))*rip; sl*=gust; slt*=gust; }   // gusts roughen the surface in patches
+  float silk=0.; if(uRip<.9&&steep>.05){   // glass is never flat: broad folds of water, drawn up the face, bend the light
+    vec2 k1=vec2(c.x/38.+c.y/700.,c.y/310.), k2=vec2(c.x/14.-c.y/900.+.3,c.y/170.); float a1=texture2D(uFoam,k1).b, a2=texture2D(uFoam,k2).b, d1=texture2D(uFoam,k1+vec2(.022,0.)).b-a1, d2=texture2D(uFoam,k2+vec2(.030,0.)).b-a2, w=smoothstep(.05,.40,steep)*(1.-rip);
+    sl.x+=(d1*1.5+d2*.95)*w; silk=((a1-.48)*1.5+(a2-.48)*.9)*w; }
   sl.y*=mix(1.,.62,steep); slt.y*=mix(1.,.62,steep); vec2 slm=sl+slt*mix(.22,1.,smoothstep(34.,7.,D)); sl+=slt;      // what the mirror sees: beyond a few metres the finest ripples only blur it
                       // water drawn up the face stretches the ripples
   vec3 N=normalize(Ng-vTx*sl.x-vTa*sl.y); float jit=length(fwidth(N));      // where neighbouring pixels disagree about the slope, mirror a blurrier sky
@@ -152,9 +155,9 @@ void main(){
 
   /* foam: old lace on the face, fresh foam on the lip, avalanche behind it */
   float low2=texture2D(uFoam,c/71.+.3).b;
-  vec2 st=vec2(1.,mix(1.,.36,smoothstep(.1,.6,steep)));
+  float stk=smoothstep(.1,.6,steep);      // foam is drawn out on the wall. Two fixed stretches are blended: scaling the coordinate itself would crumple the pattern more the longer you ride
   vec2 wp=(texture2D(uFoam,c/43.).gb-.5)*3.;
-  float l1=texture2D(uFoam,(c+wp)*st/23.).r, l2=texture2D(uFoam,(c+wp)*st/8.1+.21).r, l3=.5; if(near>.05) l3=texture2D(uFoam,c*st/2.9).r;
+  float l1=0., l2=0., l3=.5; { vec2 cw=c+wp; if(stk<.98){ l1=texture2D(uFoam,cw/23.).r; l2=texture2D(uFoam,cw/8.1+.21).r; } if(stk>.02){ vec2 cs=cw*vec2(1.,.36); l1=mix(l1,texture2D(uFoam,cs/23.).r,stk); l2=mix(l2,texture2D(uFoam,cs/8.1+.21).r,stk); } } if(near>.05) l3=texture2D(uFoam,c*vec2(1.,.6)/2.9).r;
   float lace=l1*.42+l2*.36+mix(.5,l3,near)*.22;
   float band=smoothstep(.40,.72,low)*.42+smoothstep(.5,.8,low2)*.16; band*=uFoamy;
   
@@ -208,14 +211,14 @@ void main(){
   vec3 Nm=normalize(Ng-vTx*slm.x-vTa*slm.y); { float nm=dot(Nm,V), w=.5*(nm+sqrt(nm*nm+.04)); Nm=normalize(Nm+V*(w-nm)); fres=(.02+.98*pow(1.-sat(dot(Nm,V)),5.))*mix(.62,.88,near); }
   vec3 R=reflect(-V,Nm); float Ry=R.y; R.y=sqrt(R.y*R.y+.0064);
   float ro=1.; if(R.z>.001&&lz<-1.){ float t=min(-lz/R.z,400.), w=7.+t*.75; ro=mix(1.,smoothstep(-w,w,vP.y+max(Ry,.02)*t-vCr+1.),smoothstep(-.1,.55,R.z)*smoothstep(-1.,-9.,lz)); }
-  float lod=(mix(4.4,1.9,near)+2.9*smoothstep(.10,.42,steep)+min(2.2,jit*6.))*mix(.24,1.,min(rip,1.)); vec3 wall=uDeep*(uAmb*2.2+uSunCol*.06)+uScat*(uAmb*(.24+.18*vH)+uSunCol*.014);      // the colour of the wave itself, which is what a steep face mostly mirrors
+  float lod=(mix(4.4,1.9,near)+2.9*smoothstep(.10,.42,steep)+min(2.2,jit*6.))*mix(.24+.50*smoothstep(.10,.40,steep),1.,min(rip,1.)); vec3 wall=uDeep*(uAmb*2.2+uSunCol*.06)+uScat*(uAmb*(.24+.18*vH)+uSunCol*.014);      // the colour of the wave itself, which is what a steep face mostly mirrors
   float lit=max(dot(uAmb,vec3(.333)),0.);
   vec3 bodyC=uDeep*(uAmb*2.0+uSunCol*(.028+.05*open));
   vec3 L=uSun; float back=pow(sat(dot(-V,normalize(L-N*.35))),3.);
-  float thin=vI.x; if(thin>.015&&steep>.1){ float rib=texture2D(uFoam,vec2(c.x/46.,c.y/260.)+.6).b*.65+texture2D(uFoam,vec2(c.x/13.,c.y/120.)).g*.4; thin*=mix(1.,mix(.25,1.25,smoothstep(.30,.72,rib)),smoothstep(.1,.5,steep)); }   // thick and thin columns of water
+  float thin=vI.x; if(thin>.0004&&steep>.1){ float rib=texture2D(uFoam,vec2(c.x/46.,c.y/260.)+.6).b*.65+texture2D(uFoam,vec2(c.x/13.,c.y/120.)).g*.4; thin*=mix(1.,mix(.25,1.25,smoothstep(.30,.72,rib)),smoothstep(.1,.5,steep)); }   // thick and thin columns of water
   float up=sat(vH);
   vec3 scat=uScat*( uAmb*(.215+.22*up*up)+uSunCol*(.0095+.050*sat(dot(N,L))*open) );
-  scat+=uScat*uSunCol*thin*(.085+.62*back)*mix(.45,1.,smoothstep(.0,.25,L.y+.12));
+  scat*=max(1.+silk*1.5,.35); scat+=uScat*uSunCol*thin*(.085+.62*back)*mix(.45,1.,smoothstep(.0,.25,L.y+.12));
   float halo=smoothstep(thr-.30,thr+.06,lace)*(1.-F)*near; scat+=uScat*halo*(uAmb*.16+uSunCol*(.008+.018*open));   // air under the foam lights the water around it
   scat+=uScat*uAmb*thin*.55; scat+=uScat*uSunCol*(1.-aoSky)*.030*smoothstep(.0,.8,up);
   vec3 refl=.86*mix(wall,env(R,lod),ro)*mix(.62,1.,aoSky);
@@ -461,6 +464,7 @@ void main(){
   vec3 col=C*(uSunCol*d*sh*.30*mix(.6,1.,ao)+(uAmb*mix(.60,1.05,hemi)+uAmb*uScatS*.25*(1.-hemi))*ao);
 #ifdef SKIN
   col+=(C+.012)*uAmb*(uScatS*.55+.10)*(.4+.6*(1.-hemi))*ao+uAmb*pow(1.-sat(dot(N,V)),3.)*.10*ao;   // light bouncing up off the water, and the wet edge
+  col+=uNight*uSunCol*((C+.015)*.085*hemi+.050*pow(1.-sat(dot(N,V)),2.5))*ao;        // moonlight scattered back off the sea keeps the surfer readable in the shade
 #endif
   vec3 H=normalize(uSun+V); float fr=pow(1.-sat(dot(N,V)),4.);
   col+=uSunCol*pow(sat(dot(N,H)),mix(12.,140.,glo))*glo*sh*.75*step(.001,d);
@@ -572,15 +576,16 @@ void main(){
   const flashV = `attribute vec4 fl; uniform float uTime,uFl; uniform vec3 uFlC; varying vec3 vC; varying vec2 vUv; void main(){ vec4 v=modelViewMatrix*vec4(fl.xyz,1.); float t=fract(uTime*(.09+fl.w*.13)+fl.w*17.); float on=(1.-smoothstep(.0,.012,abs(t-.5))); v.xy+=position.xy*(1.+on*1.2)*(.0012*-v.z+.12); vC=uFlC*on*uFl; vUv=position.xy; if(on<.01) v.z=10.; gl_Position=projectionMatrix*v; }`;
   
   /* ---- whitewater: a lit volume marched over the broken-water height field ---- */
-  const foamV = common + wave + `uniform float uCx; uniform sampler2D uFT; varying vec3 vP;
+  const foamV = common + wave + `uniform float uCx; uniform sampler2D uFT; varying vec3 vP; varying float vOk;
 float dome(float X,float w){ return clamp((textureLod(uFoam,vec2(X/330.+uTime*.004,.37),4.5).b-.5)*1.5+w*.42,-.30,.30); }      // the splash goes up higher in some places than others, in broad domes
-void main(){ float x=uCx+position.x, s=sOf(x), b=bOf(s); b+=bVar(x)*bWin(b); if(b<.52){ gl_Position=vec4(2.,2.,2.,1.); return; } float XX=x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5, fw2=smoothstep(8.,20.,position.y); vec4 f=textureLod(uFT,vec2((position.y+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); vec4 f2=textureLod(uFT,vec2((position.y+fw2*(w1*15.+w2*7.)+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); if(f2.g>.01){ f.r=max(f.r,f2.r); f.g=max(f.g,f2.g); f.a=max(f.a,f2.a); } f.r*=1.+max(0.,fw2*dome(XX,w1))+.10*fw2; float am=ampF(s,x)*uScale;
+void main(){ float x=uCx+position.x, s=sOf(x), b=bOf(s); b+=bVar(x)*bWin(b); vOk=0.; vP=vec3(0.); if(b<.46){ gl_Position=vec4(2.,2.,2.,1.); return; } vOk=1.; float XX=x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5, fw2=smoothstep(8.,20.,position.y); vec4 f=textureLod(uFT,vec2((position.y+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); vec4 f2=textureLod(uFT,vec2((position.y+fw2*(w1*15.+w2*7.)+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); if(f2.g>.01){ f.r=max(f.r,f2.r); f.g=max(f.g,f2.g); f.a=max(f.a,f2.a); } f.r*=1.+max(0.,fw2*dome(XX,w1))+.10*fw2; float am=ampF(s,x)*uScale;
   float y=f.g>.01?f.r*am+(f.a*1.25+.8)*uScale:f.r*am-3.; vP=vec3(x,y,-position.y*uScale+uZo); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-  const foamF = common + wave + `precision highp sampler3D; uniform sampler3D uVol; uniform sampler2D uFT; uniform float uSteps; varying vec3 vP;
+  const foamF = common + wave + `precision highp sampler3D; uniform sampler3D uVol; uniform sampler2D uFT; uniform float uSteps; varying vec3 vP; varying float vOk;
 float dome(float X,float w){ return clamp((textureLod(uFoam,vec2(X/330.+uTime*.004,.37),4.5).b-.5)*1.5+w*.42,-.30,.30); }      // the splash goes up higher in some places than others, in broad domes
 vec4 ft(float d,float b){ return textureLod(uFT,vec2((d+90.)/200.,(b*.5*${f(Wave.NB - 1)}+.5)/${f(Wave.NB)}),0.); }
 float puff(vec3 q){ return textureLod(uVol,q/27.,0.).r*.50+textureLod(uVol,q/9.7+vec3(.3,.3-uTime*.10,.3+uTime*.07),0.).r*.32; }
 void main(){
+  if(vOk<.9999) discard;      // a triangle with a corner outside the breaking part would stretch into a streak
   vec3 rd=normalize(vP-uCam); if(lensUnder(rd)>.5) discard; float D0=length(vP-uCam);
   float s0=sOf(vP.x), am=ampF(s0,vP.x)*uScale, mx=.5*(uXc+uXl), hw=.5*(uXc-uXl), sc=s0-(sqrt((vP.x-mx)*(vP.x-mx)+144.)-hw), k=uScale; vec3 L2=normalize(uSun+vec3(0.,.9,0.));
   float t=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*.34*k, T=1.; vec3 C=vec3(0.); float px=D0*.0011, far=0., XX=vP.x*uDir, w1=textureLod(uFoam,vec2(XX/118.,.13),4.).b-.5, w2=textureLod(uFoam,vec2(XX/71.,.61),4.5).b-.5; bool inn=false; float bv=bVar(vP.x), dm=dome(XX,w1);   // no two sections land or explode alike
