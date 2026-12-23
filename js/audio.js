@@ -17,7 +17,7 @@ const Sound = (() => {
   function update(m) {
     if (!ac) return; const c = m.close, tb = m.tube; to(N.lp.frequency, m.under ? 420 : 20000, m.under ? .05 : .09);
     to(N.roar.g.gain, m.live * (.30 + .75 * c)); to(N.roar.f.frequency, (240 + 900 * c) * (1 - .45 * tb)); to(N.rumble.g.gain, m.live * (.35 + 1.1 * c)); to(N.crash.g.gain, m.live * (.02 + .13 * c * c)); to(N.crash.f.frequency, 700 + 500 * c - 300 * tb);
-    to(N.wind.g.gain, m.live * .11 * Math.min(1.5, m.speed / 22) * (1 - .6 * tb)); to(N.wind.f.frequency, 360 + 26 * m.speed); to(N.hiss.g.gain, m.live * (.012 + .085 * m.carve) * m.wet, .05);
+    to(N.wind.g.gain, m.live * (.11 * Math.min(1.5, m.speed / 22) * Math.min(1.2, .4 + .6 * m.gale) + .10 * Math.max(0, m.gale - 1)) * (1 - .6 * tb)); to(N.wind.f.frequency, 360 + 26 * m.speed); to(N.hiss.g.gain, m.live * (.012 + .085 * m.carve) * m.wet, .05);
     to(N.ski.g.gain, m.ski * .06); to(N.ski.o.frequency, 80 + 45 * m.ski); to(N.ski.o2.frequency, 41 + 22 * m.ski);
   }
   function note(f, t, d, v, type = 'triangle') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .05); }

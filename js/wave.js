@@ -14,12 +14,13 @@ const Wave = (() => {
   const pos = new Float32Array(NQ * NB * 4);   // d, y, arc, thin
   const nor = new Float32Array(NQ * NB * 4);   // nd, ny, foam, ao
 
+  let BK = 170, D1 = 150;   // every cross section spans the same length, so waves can be laid one behind another. Shorter means a tighter set
   const U = 9.4, W0 = 1.4, G = 9.8, TL = 2.62;
   function tubeProfile(b) {
     const st = sst(0, .46, b), hol = Math.pow(st, 1.35);
     const F = lerp(74, 27, st), Td = 3.2 * st, Lb = lerp(74, 58, st);
     const T = TL * clamp((b - .42) / .58, 0, 1), k = sst(.42, .58, b);
-    const back = d => H * Math.exp(-Math.pow(Math.max(-d, 0) / Lb, 1.7)) * sst(-170, -120, d);
+    const back = d => H * Math.exp(-Math.pow(Math.max(-d, 0) / Lb, 1.7)) * sst(-BK, -BK + 50, d);
     const face = p => {
       const th = p * Math.PI / 2;
       return [lerp(F * p, F * (1 - Math.cos(th)), hol),
@@ -30,7 +31,7 @@ const Wave = (() => {
     const cover = sst(.5, 1, b);
     for (let i = 0; i < NQ; i++) {
       const q = i / (NQ - 1); let p, tn = 0, fo = 0, a = 1;
-      if (q < .16) { const u = q / .16, d = -170 + 164 * (1 - Math.pow(1 - u, 1.25)); p = [d, back(d)]; tn = .10 * sst(.7, 1, u); }
+      if (q < .16) { const u = q / .16, d = -BK + (BK - 6) * (1 - Math.pow(1 - u, 1.25)); p = [d, back(d)]; tn = .10 * sst(.7, 1, u); }
       else if (q < QT) {
         const u = clamp((q - .16) / .4, 0, 1);
         let base;
@@ -50,7 +51,7 @@ const Wave = (() => {
           if (!outer) a = 1 - .55 * cover * (1 - r * .7);
         } else if (q >= QF) a = 1 - .62 * cover * sst(0, .35, (q - QF) / .3 + .15) * sst(1.08, .72, (q - QF) / .3);
         if (q < .24) fo = k * .22 * u;
-      } else { const u = (q - QT) / .14, d = F + 130 * Math.pow(u, 1.25); p = [d, -Td * Math.exp(-(d - F) / 24)]; }
+      } else { const u = (q - QT) / .14, d = F + (D1 - F) * Math.pow(u, 1.25); p = [d, -Td * Math.exp(-(d - F) / 24) * sst(D1, D1 - 30, d)]; }
       pts.push(p); thin.push(tn); foam.push(fo); ao.push(a);
     }
     return { pts, thin, foam, ao };
@@ -60,13 +61,17 @@ const Wave = (() => {
     const Fp = 27 + 15 * Math.pow(e, .8), pts = [], thin = [], foam = [], ao = [];
     for (let i = 0; i < NQ; i++) {
       const q = i / (NQ - 1); let p, fo = 1, tn = .1;
-      if (q < .16) { const u = q / .16, d = -170 + 164 * (1 - Math.pow(1 - u, 1.25)); p = [d, hp * Math.exp(-Math.pow(-d / 58, 1.5)) * sst(-170, -120, d)]; fo = .55 + .45 * u; }
+      if (q < .16) { const u = q / .16, d = -BK + (BK - 6) * (1 - Math.pow(1 - u, 1.25)); p = [d, hp * Math.exp(-Math.pow(-d / 58, 1.5)) * sst(-BK, -BK + 50, d)]; fo = .55 + .45 * u; }
       else if (q < QT) { const f = (q - .16) / .7 * Math.PI / 2; p = [-6 + (Fp + 6) * Math.sin(f), hp * Math.pow(Math.cos(f), .72)]; }
-      else { const u = (q - QT) / .14; p = [Fp + 130 * Math.pow(u, 1.25), 0]; fo = Math.exp(-u * 5) * .95; }
+      else { const u = (q - QT) / .14; p = [Fp + (D1 - Fp) * Math.pow(u, 1.25), 0]; fo = Math.exp(-u * 5) * .95; }
       pts.push(p); thin.push(tn); foam.push(fo); ao.push(q < QT ? 1 - .35 * sst(.6, .86, q) : 1);
     }
     return { pts, thin, foam, ao };
   }
+  const FW = 256, D0 = -90, DW = 200, foamT = new Float32Array(FW * NB * 4);
+  let ARC = 0;
+  function build(bk, fr) {
+  BK = bk; D1 = fr;
   const tube1 = tubeProfile(1);
   for (let j = 0; j < NB; j++) {
     const b = j / (NB - 1) * 2; let P;
@@ -95,7 +100,6 @@ const Wave = (() => {
   /* Broken water, as a height field over (d, b). The jet lands ahead of the face, punches up a second crest that can
      stand nearly as tall as the wave, then both collapse into a roller that spreads and decays.
      r: height, g: how much foam is there, b: distance along the surface from the crest, a: size of the billows */
-  const FW = 256, D0 = -90, DW = 200, foamT = new Float32Array(FW * NB * 4);
   for (let j = 0; j < NB; j++) {
     const b = j / (NB - 1) * 2, e = Math.max(0, b - 1), ds = -80 * Math.log(1 - Math.min(e, .9995)), tau = ds / 15, hs = [];
     const Fp = e > 0 ? 27 + 15 * Math.pow(e, .8) : 26, up = Math.max(0, 23 * tau - 6.4 * tau * tau) * (b >= 1 ? 1 : 0), cS = 25 + 5.5 * tau, wS = 4.5 + 4.2 * tau;
@@ -115,22 +119,34 @@ const Wave = (() => {
     }
   }
 
+  ARC = sampleArc(0, REF) - sampleArc(1, REF);
+  }
+
   /* Live state shared with the shaders */
   /* The wave is an A-frame: it breaks from a peak and peels both ways. xc is the break point on the
      side being ridden, xl the one running away from you. dir is -1 when the ride goes left: the game
      always simulates a ride toward +x and the picture is mirrored, so world X is dir * x. */
-  const S = { xc: 0, xl: -900, dir: 1, grow: 1, scale: 1, flow: 0, t: 0, sect: 1 };
+  const S = { chop: 1, sea: 1, zo: 0, mo: 0, wide: 0, xc: 0, xl: -900, dir: 1, grow: 1, scale: 1, flow: 0, t: 0, sect: 1 };
   const FLOW = 8.5;   // m/s, how fast water is drawn up the face
 
   const SECT = [[.0213, 1.3, .5], [.0471, .7, .32], [.0109, 0, .55]];
   const sect = x => { let v = 0; for (const c of SECT) v += Math.sin(x * c[0] + c[1]) * c[2]; return v; };
-  const RP = 12, sOf = x => { const d = x - (S.xc + S.xl) / 2; return Math.sqrt(d * d + RP * RP) - (S.xc - S.xl) / 2 + S.sect * 7 * sect(x * S.dir); };
+  const RP = 12, sOf = x => { const d = x - (S.xc + S.xl) / 2; return Math.sqrt(d * d + RP * RP) - (S.xc - S.xl) / 2 + S.sect * 7 * sect(x * S.dir + S.mo * .31); };
   const bOf = s => s > 20 ? .45 * Math.exp(-(s - 20) / 58) : s > -24 ? .45 + (20 - s) * .0125 : 1 + (1 - Math.exp((s + 24) / 80));
-  const amp = (s, x) => lerp(1, .36, sst(42, 300, s)) * S.grow * (1 + .045 * sect(x * S.dir * 1.7) + .022 * Math.sin(x * S.dir * .118 + 1.1) + .013 * Math.sin(x * S.dir * .241 + 4.));
+  const amp = (s, x) => lerp(1, .36, S.wide ? sst(130, 760, s) : sst(42, 300, s)) * S.grow * (1 + .045 * sect((x * S.dir + S.mo * .31) * 1.7) + .022 * Math.sin((x * S.dir + S.mo * .31) * .118 + 1.1) + .013 * Math.sin((x * S.dir + S.mo * .31) * .241 + 4.));
 
   /* chop: [kx, km, amplitude, phase, speed] in (x, material arc) space */
   const CHOP = [[.11, .19, .36, 0, -1.47], [-.21, .13, .25, 2.1, -1.55], [.31, .37, .15, 4.4, -2.18], [-.47, .29, .10, 1.2, 2.33], [.19, -.61, .08, 3.3, -2.50], [.83, .53, .045, 5.2, -3.11]]   /* speeds obey deep water dispersion */;
-  const chop = (x, m) => { let v = 0; x *= S.dir; for (const c of CHOP) v += c[2] * Math.sin(c[0] * x + c[1] * m + c[3] + c[4] * S.t); return v; };
+  const chop = (x, m) => { let v = 0; x *= S.dir; for (const c of CHOP) v += c[2] * Math.sin(c[0] * x + c[1] * m + c[3] + c[4] * S.t); return v * S.chop; };
+
+  /* open water beyond the trough and behind the crest: [kx, km, amplitude, phase] */
+  const SEA = [[.052, .071, .62, .4], [-.083, .110, .46, 2.2], [.150, .128, .34, 4.1], [-.06, .268, .24, 1.3], [.31, .21, .17, 5.5], [-.38, .33, .12, 3.1]].map(w => [...w, Math.sqrt(9.81 * Math.hypot(w[0], w[1]))]);
+  const seaMask = q => Math.max(sst(.915, .975, q), 1 - sst(.03, .12, q));
+  const sea = (x, m) => { let v = 0; x *= S.dir; for (const c of SEA) v += c[2] * (1.6 * Math.exp(Math.sin(c[0] * x + c[1] * m + c[3] - c[4] * S.t) - 1) - .9); return v * S.sea; };
+  /* The painted-on coordinate runs continuously from one wave to the next: both ends of a section use one reference row */
+  const REF = .3, refArc = q => sampleArc(q, REF);
+  function sampleArc(q, b) { const fq = clamp(q, 0, 1) * (NQ - 1), j = Math.round(b / 2 * (NB - 1)), i = Math.min(NQ - 2, fq | 0), u = fq - i, o = (j * NQ + i) * 4 + 2; return pos[o] * (1 - u) + pos[o + 4] * u; }
+  const arcMix = q => Math.max(1 - sst(.02, .20, q), sst(.90, .99, q));
 
   const T = new Float32Array(8);
   function sample(q, b) {
@@ -145,7 +161,7 @@ const Wave = (() => {
   }
   function point(x, q, out) {
     const s = sOf(x), b = bOf(s), t = sample(q, b);
-    out.x = x; out.y = t[1] * amp(s, x) * S.scale; out.z = -t[0] * S.scale; return out;
+    out.x = x; out.y = t[1] * amp(s, x) * S.scale; out.z = -t[0] * S.scale + S.zo; return out;
   }
   /* Full local frame at a point on the water */
   const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 0 };
@@ -154,14 +170,14 @@ const Wave = (() => {
     const e = 1.2; point(x + e, q, A); point(x - e, q, B);
     let tx = 1, ty = (A.y - B.y) / (2 * e), tz = (A.z - B.z) / (2 * e);
     const t = sample(q, b);
-    F.s = s; F.b = b; F.arc = t[2] * k; F.foam = t[6];
+    F.s = s; F.b = b; { const w = arcMix(q); F.arc = (w > 0 ? lerp(t[2], refArc(q), w) : t[2]) * k + S.mo; } F.foam = t[6];
     let dy = -t[4] * am, dz = -t[5] * k, m = Math.hypot(dy, dz); dy /= m; dz /= m;      // down-face tangent
     F.dx = 0; F.dy = dy; F.dz = dz;
     let nx = ty * dz - tz * dy, ny = -tx * dz, nz = tx * dy; m = Math.hypot(nx, ny, nz); nx /= m; ny /= m; nz /= m;
     F.nx = nx; F.ny = ny; F.nz = nz;
     m = Math.hypot(tx, ty, tz); F.tx = tx / m; F.ty = ty / m; F.tz = tz / m;
-    const c = chop(x, F.arc - S.flow) * chopMask(q, b);
-    F.x = x + nx * c; F.y = t[1] * am + ny * c; F.z = -t[0] * k + nz * c; F.chop = c;
+    const sm = seaMask(q), M = F.arc - S.flow, c = chop(x, M) * (q > .957 ? 1 : chopMask(q, b)) + (sm > 0 ? sea(x, M) * sm : 0);
+    F.x = x + nx * c; F.y = t[1] * am + ny * c; F.z = -t[0] * k + nz * c + S.zo; F.chop = c;
     F.h = t[1] * am;
     const q1 = Math.min(1, q + .004), q0 = Math.max(0, q - .004), a1 = sample(q1, b)[2], a0 = sample(q0, b)[2];
     F.dsdq = Math.max(8, (a0 - a1) * k / (q1 - q0));
@@ -172,21 +188,22 @@ const Wave = (() => {
   function lip(x, out) { return point(x, .42, out); }
   /* Height of the lowest water surface at (x,z), used to keep cameras dry */
   function heightAt(x, z) {
-    const s = sOf(x), b = bOf(s), d = -z / S.scale, am = amp(s, x) * S.scale;
-    if (d > 150 || d < -165) return 0;
+    const s = sOf(x), b = bOf(s), d = (S.zo - z) / S.scale, am = amp(s, x) * S.scale;
+    if (d > D1 || d < -BK + 5) return 0;
     let py = 0, pd = 1e9;
     for (let q = 1; q > 0; q -= .008) { const t = sample(q, b), cd = t[0], cy = t[1]; if (cd <= d) { const u = pd > 1e8 ? 0 : (pd - d) / Math.max(.001, pd - cd); return lerp(py, cy, u) * am; } pd = cd; py = cy; }
     return 0;
   }
   /* Closest point on the water to (x,y,z). F.sd is the signed distance, negative under water. */
   function nearest(x, y, z, F) {
-    const s = sOf(x), b = bOf(s), k = S.scale, am = amp(s, x) * k, d = -z; let bd = 1e12, bq = 1, cross = 0, pd = 0, py = 0;
+    const s = sOf(x), b = bOf(s), k = S.scale, am = amp(s, x) * k, d = S.zo - z; let bd = 1e12, bq = 1, cross = 0, pd = 0, py = 0;
     for (let i = 0; i <= 220; i++) { const t = sample(i / 220, b), cd = t[0] * k, cy = t[1] * am, e = (cd - d) * (cd - d) + (cy - y) * (cy - y); if (e < bd) { bd = e; bq = i / 220; }
       if (i && (pd - d) * (cd - d) <= 0 && pd !== cd) { const yy = py + (cy - py) * (d - pd) / (cd - pd); if (yy > y) cross++; } pd = cd; py = cy; }
-    if (d > pd || d < -168 * k) { cross = y < 0 ? 1 : 0; bd = Math.min(bd, y * y); }
+    if (d > pd || d < (2 - BK) * k) { cross = y < 0 ? 1 : 0; bd = Math.min(bd, y * y); }
     const q0 = bq; for (let i = -5; i <= 5; i++) { const q = clamp(q0 + i / 1300, 0, 1), t = sample(q, b), a = t[0] * k - d, c = t[1] * am - y, e = a * a + c * c; if (e < bd) { bd = e; bq = q; } }
     frame(x, bq, F); F.near = Math.sqrt(bd); const e = F.nx * (x - F.x) + F.ny * (y - F.y) + F.nz * (z - F.z);
     F.sd = F.near < 1.2 ? e : (cross & 1 ? -1 : 1) * F.near; return F;
   }
-  return { foamT, FW, nearest, NQ, NB, H, QF, QT, FLOW, pos, nor, S, SECT, CHOP, sect, sOf, bOf, amp, chop, sample, point, frame, lip, heightAt, clamp, lerp, sst };
+  build(170, 150);
+  return { build, SEA, REF, get PER() { return BK + D1; }, get ARC() { return ARC; }, get BK() { return BK; }, get FR() { return D1; }, foamT, FW, nearest, NQ, NB, H, QF, QT, FLOW, pos, nor, S, SECT, CHOP, sect, sOf, bOf, amp, chop, sample, point, frame, lip, heightAt, clamp, lerp, sst };
 })();

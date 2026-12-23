@@ -7,7 +7,7 @@ const Q = new URLSearchParams(location.search), testing = Q.has('test'), lo = te
 
 /* ---------- saved choices ---------- */
 const KEY = 'nazare-v1';
-let save = { size: 2, light: 0, mode: 0, board: 0, qual: 0, cam: 0, best: {}, sound: true, rides: 0 };
+let save = { size: 2, light: 0, mode: 0, board: 0, qual: 0, cam: 0, water: 1, fov: 98, best: {}, sound: true, rides: 0 };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -17,11 +17,19 @@ const c3 = (r, g, b) => new V3(r, g, b);
 const LIGHTS = [
   { n: 'Afternoon', sun: [.42, .50, .86], sunC: c3(12, 9.9, 7.1), zen: c3(.020, .125, .35), hor: c3(.36, .53, .70), amb: c3(.40, .54, .72), cloud: .16, haze: .00013, glow: 1.25, deep: c3(.004, .030, .066), scat: c3(.012, .335, .315), exp: 1.0, night: 0, sat: 1.12, grade: c3(.88, .98, 1.07) },
   { n: 'Sunset', sun: [.50, .135, .86], sunC: c3(13, 6.2, 2.5), zen: c3(.085, .15, .36), hor: c3(.98, .56, .34), amb: c3(.38, .36, .46), cloud: .30, haze: .00020, glow: 1.5, deep: c3(.006, .030, .058), scat: c3(.022, .42, .38), exp: 1.12, night: 0, sat: 1.12, grade: c3(.94, .94, 1.08) },
-  { n: 'Storm', sun: [.10, .62, .78], sunC: c3(2.7, 2.8, 2.9), zen: c3(.20, .26, .32), hor: c3(.47, .53, .56), amb: c3(.42, .49, .54), cloud: .95, haze: .00042, glow: .5, deep: c3(.006, .028, .036), scat: c3(.020, .27, .25), exp: 1.0, night: 0, sat: .86, grade: c3(.92, 1, 1.05) },
+  { n: 'Overcast', sun: [.10, .62, .78], sunC: c3(2.7, 2.8, 2.9), zen: c3(.20, .26, .32), hor: c3(.47, .53, .56), amb: c3(.42, .49, .54), cloud: .95, haze: .00042, glow: .5, deep: c3(.006, .028, .036), scat: c3(.020, .27, .25), exp: 1.0, night: 0, sat: .86, grade: c3(.92, 1, 1.05) },
   { n: 'Full moon', sun: [.40, .55, .80], sunC: c3(1.15, 1.35, 1.75), zen: c3(.006, .014, .040), hor: c3(.035, .062, .105), amb: c3(.034, .055, .095), cloud: .35, haze: .00018, glow: 1.1, deep: c3(.004, .024, .050), scat: c3(.010, .36, .42), exp: 2.5, night: 1, sat: .95, grade: c3(.82, .95, 1.18) }];
 const BOARDS = [['#f4f5f2', '#d9301f', '#d9301f', '#d9301f'], ['#f6d23a', '#1a1d20', '#14181c', '#f6d23a'], ['#19a08f', '#f5f5f0', '#f5f5f0', '#19c7b0'], ['#1c2024', '#e9672a', '#e9672a', '#e9672a']];
-const QUAL = ['Auto', 'Fast', 'Native', 'Ultra'], MODES = ['To the lighthouse', 'Endless'], CAMS = ['Chase', 'Wide', 'Lighthouse', 'Helmet', 'In the water'], KIND = [0, 1, 2, 3, 6];
+const QUAL = ['Auto', 'Fast', 'Native', 'Ultra'], MODES = ['To the lighthouse', 'Endless', 'Free world'], CAMS = ['Chase', 'First person'], KIND = [0, 3];
 const RIDE = 70;
+/* What the wind is doing to the water, whatever the light. back and front set how tightly the waves are packed. */
+const WATER = [{ n: 'Glassy', chop: .05, sea: .10, rip: .035, foamy: 0, mist: .42, swell: 1, back: 170, front: 150, hw: 0 }, { n: 'Windy', chop: 1, sea: 1, rip: 1, foamy: 1, mist: 1, swell: 1, back: 170, front: 150, hw: 0 }, { n: 'Storm', chop: 2.3, sea: 2.5, rip: 1.35, foamy: 1.7, mist: 2.1, swell: 1.9, back: 112, front: 98, hw: 16 }];
+let WT = WATER[1];
+function setWater(i) {
+  WT = WATER[i] || WATER[1]; WS.chop = WT.chop; WS.sea = WT.sea; U.uChop.value = WT.chop; U.uSea.value = WT.sea; U.uRip.value = WT.rip; U.uFoamy.value = WT.foamy; U.uMistK.value = WT.mist; U.uSwell.value = WT.swell;
+  if (W.BK !== WT.back) { W.build(WT.back, WT.front); if (U.uTab.value) { U.uTab.value.needsUpdate = U.uTabN.value.needsUpdate = true; foamTex(); } }
+}
+function foamTex() { let t = U.uFT.value; if (!t) { t = U.uFT.value = new T.DataTexture(new Uint16Array(W.foamT.length), W.FW, W.NB, T.RGBAFormat, HF); t.minFilter = t.magFilter = T.LinearFilter; } const h = t.image.data; for (let i = 0; i < h.length; i++) h[i] = T.DataUtils.toHalfFloat(W.foamT[i]); t.needsUpdate = true; }
 
 /* ---------- renderer ---------- */
 const canvas = $('gl'); let R;
@@ -37,7 +45,7 @@ const maxAni = R.capabilities.getMaxAnisotropy();
 /* ---------- shared uniforms ---------- */
 const TRAIL = 176;
 const U = { uSun: { value: c3(0, 1, 0) }, uSunCol: { value: c3(1, 1, 1) }, uZen: { value: c3(0, 0, 0) }, uHor: { value: c3(0, 0, 0) }, uAmb: { value: c3(0, 0, 0) }, uTime: { value: 0 }, uCloud: { value: 0 }, uHaze: { value: 0 }, uGlow: { value: 1 }, uNight: { value: 0 },
-  uFoam: { value: null }, uNrm: { value: null }, uTab: { value: null }, uFT: { value: null }, uTabN: { value: null }, uEnv: { value: null }, uTrail: { value: null }, uVol: { value: null }, uXc: { value: 0 }, uXl: { value: -900 }, uDir: { value: 1 }, uUw: { value: 0 }, uWPl: { value: new T.Vector4(0, 1, 0, 0) }, uSunU: { value: c3(0, 1, 0) }, uLace: { value: 0 }, uLand: { value: new T.Vector2(1e4, 1e4) }, uInv: { value: new T.Matrix4() }, uGrow: { value: 1 }, uScale: { value: 1 }, uFlow: { value: 0 }, uSect: { value: 1 },
+  uFoam: { value: null }, uNrm: { value: null }, uTab: { value: null }, uChop: { value: 1 }, uSea: { value: 1 }, uRip: { value: 1 }, uFoamy: { value: 1 }, uMistK: { value: 1 }, uSwell: { value: 1 }, uFT: { value: null }, uSteps: { value: 44 }, uTabN: { value: null }, uEnv: { value: null }, uTrail: { value: null }, uVol: { value: null }, uZo: { value: 0 }, uMo: { value: 0 }, uWide: { value: 0 }, uXc: { value: 0 }, uXl: { value: -900 }, uDir: { value: 1 }, uUw: { value: 0 }, uWPl: { value: new T.Vector4(0, 1, 0, 0) }, uSunU: { value: c3(0, 1, 0) }, uLace: { value: 0 }, uLand: { value: new T.Vector2(1e4, 1e4) }, uInv: { value: new T.Matrix4() }, uGrow: { value: 1 }, uScale: { value: 1 }, uFlow: { value: 0 }, uSect: { value: 1 },
   uCam: { value: c3(0, 0, 0) }, uCx: { value: 0 }, uDeep: { value: c3(0, 0, 0) }, uScat: { value: c3(0, 0, 0) }, uScatS: { value: c3(0, 0, 0) }, uFocus: { value: new T.Vector4() }, uTrailSize: { value: TRAIL }, uRider: { value: new T.Vector4() }, uVp: { value: 17 }, uPeak: { value: 1 }, uRes: { value: new T.Vector2(1, 1) } };
 const mat = (vs, fs, extra = {}, o = {}) => new T.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms: Object.assign({}, U, extra) }, o));
 const solid = o => mat(GL.solidV, GL.solidF, Object.assign({ uTint: { value: c3(1, 1, 1) }, uGloss: { value: o.gloss ?? .2 }, uRock: { value: o.rock || 0 }, uEmit: { value: o.emit || 0 }, uGhost: { value: o.ghost || 0 }, uAcc: { value: c3(1, 1, 1) } }, o.extra), Object.assign({ defines: o.defines || {} }, o.ghost ? { transparent: true, depthWrite: false, depthFunc: T.GreaterDepth, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor } : {}));
@@ -61,13 +69,13 @@ function buildVolume() {
   let o = 0; for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const X = x / N, Y = y / N, Z = z / N, a = wor(X, Y, Z, cells[0]), b = wor(X, Y, Z, cells[1]), c = wor(X, Y, Z, cells[2]), v = val(X, Y, Z, 4, 1) * .6 + val(X, Y, Z, 8, 2) * .4; d[o++] = 255 * clamp(a * .55 + b * .2 + v * .4 - .05, 0, 1); d[o++] = 255 * (b * .6 + c * .4); d[o++] = 0; d[o++] = 255; }
   const t = new T.Data3DTexture(d, N, N, N); t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
-function buildWater() {
-  const xs = [], qs = []; let x = 0, d = .8; const half = []; while (x < 6500) { half.push(x); if (x > 100) d *= 1.075; x += d; }
+function buildWater(part = 'all', d = 1, nq0 = 184) {   // all: one wave and the sea around it. cell: one wave of a train. rear, front: the sea beyond the train
+  const xs = [], qs = []; let x = 0; const half = []; while (x < 6500) { half.push(x); if (x > 90) d *= 1.09; x += d; }
   for (let i = half.length - 1; i > 0; i--) xs.push(-half[i]); xs.push(...half);
-  for (let i = 120; i > 0; i--) qs.push(-i / 120); for (let i = 0; i < W.NQ; i++) qs.push(i / (W.NQ - 1)); for (let i = 1; i <= 170; i++) qs.push(1 + i / 170);
+  const rear = part === 'all' || part === 'rear', front = part === 'all' || part === 'front', cell = part === 'all' || part === 'cell'; if (rear) for (let i = 72; i > 0; i--) qs.push(-i / 72); if (cell) for (let i = 0; i < nq0; i++) { const u = i / (nq0 - 1); qs.push(u < .12 ? u / .12 * .16 : u < .90 ? .16 + (u - .12) / .78 * .70 : .86 + (u - .90) / .10 * .14); } else qs.push(part === 'rear' ? 0 : 1); if (front) for (let i = 1; i <= 104; i++) qs.push(1 + i / 104);
   const nx = xs.length, nq = qs.length, P = new Float32Array(nx * nq * 3), I = new Uint32Array((nx - 1) * (nq - 1) * 6); let o = 0;
   for (let j = 0; j < nq; j++) for (let i = 0; i < nx; i++) { P[o++] = xs[i]; P[o++] = qs[j]; P[o++] = 0; }
-  o = 0; for (let j = 0; j < nq - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1; I[o++] = a; I[o++] = b; I[o++] = c; I[o++] = b; I[o++] = e; I[o++] = c; }
+  o = 0; for (let j = nq - 2; j >= 0; j--) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, e = c + 1; I[o++] = a; I[o++] = b; I[o++] = c; I[o++] = b; I[o++] = e; I[o++] = c; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setIndex(new T.BufferAttribute(I, 1)); return g;
 }
 function inst(n, attrs) { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const k in attrs) g.setAttribute(k, attrs[k]); g.instanceCount = n; return g; }
@@ -78,17 +86,17 @@ function buildScene(step) {
   const gen = (fs, n, type) => { const r = rt(n, n, { type, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: Math.min(8, maxAni) }); pass(new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: fs }), r); return r.texture; };
   U.uFoam.value = gen(GL.foamGen, 1024, T.UnsignedByteType);
   nrmRT = rt(256, 256, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: Math.min(8, maxAni) }); nrmMat = new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: GL.nrmGen, uniforms: { uTime: U.uTime }, depthTest: false, depthWrite: false }); U.uNrm.value = nrmRT.texture;
-  { const h = new Uint16Array(W.foamT.length); for (let i = 0; i < h.length; i++) h[i] = T.DataUtils.toHalfFloat(W.foamT[i]); const t = new T.DataTexture(h, W.FW, W.NB, T.RGBAFormat, HF); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; U.uFT.value = t; }
+  foamTex();
   sky = new T.Mesh(quadG, mat(GL.skyV, GL.skyF, {}, { depthWrite: false, depthFunc: T.LessEqualDepth })); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky);
   water = new T.Mesh(buildWater(), mat(GL.waterV, GL.waterF, {}, { side: T.DoubleSide })); water.frustumCulled = false; water.renderOrder = 1; scene.add(water);
   { // broken water volume, and the sheets of mist off the lip
     const grid = (nx, ny, fx, fy) => { const P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) P.push(fx(i / nx), fy(j / ny), 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; I.push(a, b, c, b, e, c); } return [P, I]; };
     const [fp, fi] = grid(230, 74, u => { const v = u * 2 - 1; return 330 * Math.sign(v) * Math.pow(Math.abs(v), 1.25); }, v => -78 + 168 * v), fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(fp, 3)); fg.setIndex(fi);
     foam = new T.Mesh(fg, mat(GL.foamV, GL.foamF, {}, Object.assign({ side: T.DoubleSide, defines: { STEPS: lo ? 26 : 44 } }, premul))); foam.frustumCulled = false; foam.renderOrder = 6.5; scene.add(foam);
-    const [mp, mi] = grid(170, 22, u => u, v => Math.pow(v, 1.3)), mg = new T.InstancedBufferGeometry(), NL = 9, la = []; mg.setAttribute('position', new T.Float32BufferAttribute(mp, 3)); mg.setIndex(mi); for (const s of [-1, 1]) for (let i = 0; i < NL; i++) la.push(i / (NL - 1), s); mg.setAttribute('lay', new T.InstancedBufferAttribute(new Float32Array(la), 2)); mg.instanceCount = NL * 2;
+    const [mp, mi] = grid(124, 15, u => u, v => Math.pow(v, 1.3)), mg = new T.InstancedBufferGeometry(), NL = 7, la = []; mg.setAttribute('position', new T.Float32BufferAttribute(mp, 3)); mg.setIndex(mi); for (const s of [-1, 1]) for (let i = 0; i < NL; i++) la.push(i / (NL - 1), s); mg.setAttribute('lay', new T.InstancedBufferAttribute(new Float32Array(la), 2)); mg.instanceCount = NL * 2;
     mist = new T.Mesh(mg, mat(GL.mistV, GL.mistF, {}, Object.assign({ side: T.DoubleSide }, premul))); mist.frustumCulled = false; mist.renderOrder = 6.8; scene.add(mist);
   }
-  land = Models.headland(); scene.add(land);
+  land = Models.headland(); land.traverse(o => { if (o.isMesh) { o.frustumCulled = true; if (o.isInstancedMesh) o.computeBoundingSphere(); } }); scene.add(land);
   rig = new T.Group(); scene.add(rig); setBoard(save.board);
   ski = Models.jetski(); scene.add(ski); rope = new T.Mesh(Models.paint(new T.CylinderGeometry(.025, .025, 1, 6), '#f2d64a'), solid({ gloss: .2 })); rope.frustumCulled = false; scene.add(rope);
   gulls = Models.gulls(9); scene.add(gulls);
@@ -108,9 +116,9 @@ function buildScene(step) {
   // foam memory
   trailRT = rt(1536, 1536, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: Math.min(4, maxAni) }); U.uTrail.value = trailRT.texture;
   trailS = new T.Scene(); trailC = new T.Camera(); trailMesh = new T.Mesh(inst(STAMPS, { st: new T.InstancedBufferAttribute(stA, 4).setUsage(T.DynamicDrawUsage) }), new T.ShaderMaterial({ vertexShader: GL.trailV, fragmentShader: GL.trailF, uniforms: { uTrailSize: U.uTrailSize }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor })); trailMesh.frustumCulled = false; trailS.add(trailMesh);
-  fadeMat = new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: 'uniform float k; void main(){ gl_FragColor=vec4(k); }', uniforms: { k: { value: 1 } }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcAlphaFactor });
+  fadeMat = new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: 'uniform vec3 k; void main(){ gl_FragColor=vec4(k,1.); }', uniforms: { k: { value: c3(1, 1, 1) } }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor });
   R.setRenderTarget(trailRT); R.setClearColor(0, 0); R.clear();
-  const pm = (fs, u) => new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: fs, uniforms: Object.assign({ tA: { value: null }, uPx: { value: new T.Vector2() } }, u), depthTest: false, depthWrite: false });
+  const pm = (fs, u) => new T.ShaderMaterial({ vertexShader: GL.quadV, fragmentShader: fs, uniforms: Object.assign({ tA: { value: null }, uRS: { value: new T.Vector2(1, 1) }, uPx: { value: new T.Vector2() } }, u), depthTest: false, depthWrite: false });
   mats.bright = pm(GL.bright, {}); mats.blur = pm(GL.blur, { uDir: { value: new T.Vector2() } });
   mats.final = pm(GL.final, { tB: { value: null }, tC: { value: null }, uFoam: U.uFoam, uTime: U.uTime, uWet: { value: 0 }, uVig: { value: .34 }, uExp: { value: 1 }, uWhite: { value: 0 }, uAsp: { value: 1 }, uSpeed: { value: 0 }, uSat: { value: 1 }, uGrade: { value: c3(1, 1, 1) }, uSunS: { value: new T.Vector2() }, uFlare: { value: 0 }, uInv: U.uInv, uWPl: U.uWPl, uCam: U.uCam, uUw: U.uUw, uFlip: { value: 0 } });
   mats.env = mat(GL.quadV, GL.envF, { uSun: { value: sunW }, uSunCol: { value: sunCW }, uDir: { value: 1 }, uUw: { value: 0 } });
@@ -135,25 +143,31 @@ async function bakeSky(i, onP) {
 }
 
 /* ---------- resolution ---------- */
-let scale = 1, fps = 60, VW = 1, VH = 1;
+/* The buffers are made once at full size. When frames run long only the drawn area shrinks, a little at a time, so quality
+   moves without a hitch. The buffers themselves are rebuilt smaller only if the drawn area stays small for a long time. */
+let scale = 1, base = 1, fps = 60, VW = 1, VH = 1, RW = 1, RH = 1;
 function resize() {
-  const w = innerWidth || 800, h = innerHeight || 600, dpr = devicePixelRatio || 1; let r = Math.min(dpr, 2.5);
+  const w = innerWidth || 800, h = innerHeight || 600, dpr = devicePixelRatio || 1; let r = Math.min(dpr, 2);
   if (save.qual === 1) r = Math.min(1, dpr) * .75; else if (save.qual === 2) r = dpr; else if (save.qual === 3) r = Math.max(dpr, 1) * 1.5;
-  if (save.qual === 0) r *= scale; const cap = (save.qual === 3 ? 3840 : 3200) / Math.max(w, h); r = Math.max(.4, Math.min(r, cap)); if (testing) r = +(Q.get('r') || 1);
+  if (save.qual === 0) r *= base; const cap = (save.qual === 3 ? 3840 : save.qual === 2 ? 3200 : 2880) / Math.max(w, h); r = Math.max(.4, Math.min(r, cap)); if (testing) r = +(Q.get('r') || 1);
   R.setPixelRatio(1); R.setSize(Math.round(w * r), Math.round(h * r), false); VW = Math.round(w * r); VH = Math.round(h * r);
   for (const t of [main, bA, bB, bC, bD]) t && t.dispose();
-  main = rt(VW, VH, { depthBuffer: true, samples: lo ? 0 : save.qual === 1 ? 2 : 4 }); const q = (d) => rt(Math.max(2, VW / d | 0), Math.max(2, VH / d | 0)); bA = q(4); bB = q(4); bC = q(12); bD = q(12);
-  cam.aspect = w / h; mats.final.uniforms.uAsp.value = w / h; cam.updateProjectionMatrix();
+  main = rt(VW, VH, { depthBuffer: true, samples: lo ? 0 : save.qual === 1 || r >= 1.75 && save.qual === 0 ? 2 : 4 }); const q = (d) => rt(Math.max(2, VW / d | 0), Math.max(2, VH / d | 0)); bA = q(4); bB = q(4); bC = q(12); bD = q(12);
+  cam.aspect = w / h; mats.final.uniforms.uAsp.value = w / h; cam.updateProjectionMatrix(); drawArea();
 }
-let slow = 0, fast = 0, tuned = 0;
+function drawArea() { const k = save.qual === 0 && !testing ? scale : 1; RW = Math.max(2, Math.round(VW * k)); RH = Math.max(2, Math.round(VH * k)); main.viewport.set(0, 0, RW, RH); main.scissor.set(0, 0, RW, RH); main.scissorTest = k < 1; U.uSteps.value = save.qual === 1 ? 24 : lerp(26, 44, sst(.5, 1, k * base)); }
+let bestMs = 17, msAvg = 16.7, tuneT = 0, lowT = 0, okT = 0, warm = 0;
 function tune(ms) {
-  fps = lerp(fps, 1000 / Math.max(1, ms), .05); if (save.qual !== 0 || testing || document.hidden) return; if (++tuned < 90) return;
-  if (fps < 50) slow++; else slow = Math.max(0, slow - 2); if (fps > 58.5 && scale < 1) fast++; else fast = 0;
-  if (slow > 40 && scale > .45) { scale = Math.max(.45, scale * (fps < 34 ? .74 : .87)); slow = 0; tuned = 40; fps = 60; resize(); } else if (fast > 900) { scale = Math.min(1, scale * 1.07); fast = 0; tuned = 0; resize(); }
+  msAvg = lerp(msAvg, ms, .06); fps = 1000 / msAvg; if (save.qual !== 0 || testing || document.hidden) return; if (++warm < 40) { msAvg = ms; return; }
+  bestMs = Math.max(6.8, Math.min(bestMs * 1.0004, msAvg)); tuneT += ms; if (tuneT < 180) return; tuneT = 0;
+  // aim for the refresh rate of the screen while the picture is still sharp, and for a steady 60 below that
+  const goal = scale * base > .72 ? Math.min(16.9, bestMs * 1.06) : 16.9, was = scale;
+  if (msAvg > goal * 1.07) { scale = Math.max(.5, scale * clamp(Math.sqrt(goal / msAvg), .90, .985)); okT = 0; } else if (msAvg < goal * 1.02 && ++okT > 14 && scale < 1) { scale = Math.min(1, scale * 1.015); okT = 8; }
+  if (scale !== was) drawArea(); lowT = scale < .62 ? lowT + 1 : 0; if (lowT > 40 && base > .5) { base *= .66; scale = Math.min(1, scale / .66); lowT = 0; warm = 0; resize(); }
 }
 
 /* ---------- game state ---------- */
-let mode = 'title', clock = 0, ts = 1, last = 0, SZ = SIZES[2], land01 = 0, vp = 17, camI = save.cam | 0, back = false, score = 0, shown = 0, combo = 1, comboT = 0, rideT = 0, prog = 0, peak = 1, hold = 0, white = 0, wet = 0, shake = 0, rec = [], log = {}, best = null, stats = { top: 0, tube: 0, air: 0, spin: 0, tricks: 0, drop: 0, multi: 1 }, ended = false, tutorial = 0, hintT = 0, towT = 0, endMsg = '';
+let mode = 'title', clock = 0, ts = 1, last = 0, SZ = SIZES[2], land01 = 0, vp = 17, camI = clamp(save.cam | 0, 0, 1), back = false, score = 0, shown = 0, combo = 1, comboT = 0, rideT = 0, prog = 0, peak = 1, hold = 0, white = 0, wet = 0, shake = 0, rec = [], log = {}, best = null, stats = { top: 0, tube: 0, air: 0, spin: 0, tricks: 0, drop: 0, multi: 1 }, ended = false, tutorial = 0, hintT = 0, towT = 0, endMsg = '';
 const P = {};
 const F = {}, F2 = {}, TP = { x: 0, y: 0, z: 0 };
 let tl = 4.2; const TL = 27;
@@ -164,11 +178,12 @@ function resetRider(x, q) { Object.assign(P, { x, q, S: 19, psi: .45, tr: 0, rol
 
 const skiState = { on: 0, d: 1, z: 0, x: 0, q: .4, t: 0, away: 0 };
 function begin() {
+  FW = 0; WS.zo = WS.mo = WS.wide = 0; showWaves(); if (save.mode === 2) return beginFree();
   SZ = SIZES[save.size]; WS.scale = SZ.k; WS.sect = 1; WS.grow = .5; WS.dir = 1; free = 1; lead01 = 0; slide = 0; dunk = 0; front = false; setSun(); mantaT = clock + 9 + Math.random() * 8; score = shown = 0; combo = 1; comboT = 0; rideT = 0; prog = 0; peak = 0; hold = 0; white = 0; wet = 0; best = null; ended = false; rec.length = 0; ts = 1;
   stats = { top: 0, tube: 0, air: 0, spin: 0, tricks: 0, drop: 0, multi: 1 }; log = {}; recent = []; towT = 0; vp = SZ.vp;
   resetRider(0, .20); WS.xc = -72; WS.xl = 72; P.S = 17; P.psi = chPsi = Math.PI / 2; warnT = clock + 9; skiState.on = 1; skiState.away = 0; skiState.d = Math.random() < .5 ? -1 : 1; clearTrail(); da.fill(0); mode = 'tow'; show('hud'); $('tow').style.display = 'block'; $('pop').textContent = ''; camSnap = 1; hint(touch ? 'Tap <b>Jump</b> to let go when the marker is in the green. Then drag left or right, the wave breaks both ways.' : 'Press <b>Space</b> to let go of the rope when the marker is in the green. Then pull <b>left</b> or <b>right</b>, the wave breaks both ways.', 20); save.rides++; store(); canvas.focus({ preventScroll: true });
 }
-const TOW = 7.5, WIN = [.62, .82];
+const TOW = 6.4, WIN = [.62, .82];
 function letGo(auto) {
   const u = towT / TOW, good = u > WIN[0] && u < WIN[1]; $('tow').style.display = 'none'; mode = 'ride'; skiState.away = .01; P.dropFrom = 1; cin.jp = 0;
   P.S = good ? 21 : 17.5; P.psi = Math.PI / 2 - P.tr * .25; free = 1; if (good) trick('Perfect release', 400); else if (auto) pop('Rope dropped'); else pop(u < WIN[0] ? 'Early release' : 'Late release');
@@ -190,7 +205,7 @@ function qAt(x, z, from) { const s = W.sOf(x), b = W.bOf(s), d = -z / WS.scale; 
 const spinIn = I => demo ? 0 : I.x;   // a turn you are holding at takeoff becomes the spin
 let lv = 17;
 function launch(up, boost) {
-  const g = 9.8; W.frame(P.x, P.q, F); P.air = 1; P.airT = 0; P.spin = P.flip = 0; P.spinV = P.flipV = 0; P.pos.set(F.x, F.y + .1, F.z);
+  const g = 9.8; W.frame(P.x, P.q, F); P.air = 1; P.airT = 0; P.spin = P.flip = 0; P.spinV = P.flipV = 0; P.hold = cin.tuck ? 1 : cin.stall ? -1 : 0; P.pos.set(F.x, F.y + .1, F.z);
   P.spinV = P.yaw; const vy = clamp((up * .74 + 3.6) * (boost ? 1.15 : 1), 7, 20 * Math.sqrt(WS.scale)), t = 2 * vy / g + .35, s = F.s, need = Math.max(0, 26 - s) / t;
   P.vel.set(clamp(P.S * Math.cos(P.psi) * .7 + 5, lv + need, lv + 3 + need), vy, (-13 * WS.scale - F.z) / t); P.apex = F.y; P.y0 = F.y; Sound.jump(); burst(F.x, F.y, F.z, 26, 1.2);
 }
@@ -218,7 +233,7 @@ function physics(dt) {
     P.psi += (1.0 - P.psi) * Math.min(1, dt * 6);
   }
   // turns read as moves
-  const climb = sn < Math.sin(.18) && cs > -.4 ? 1 : -1; if (P.lastDir && climb !== P.lastDir && !hopping) { if (climb > 0 && hN < .42 && P.S > 14) { trick('Bottom turn', 120 + P.S * 9 * (1 + P.carve)); } if (climb < 0 && hN > .6 && P.S > 11 && P.lipCd <= 0) trick(b > .3 ? 'Top turn' : 'High line', 150 + hN * 260); } P.lastDir = climb;
+  const climb = sn < Math.sin(.18) && cs > -.4 ? 1 : -1; if (P.lastDir && climb !== P.lastDir && !hopping) { if (climb > 0 && hN < .42 && P.S > 14) { trick('Bottom turn', 120 + P.S * 9 * (1 + P.carve)); P.S = Math.min(28, P.S + .5 + .9 * Math.min(1, P.carve)); } if (climb < 0 && hN > .6 && P.S > 11 && P.lipCd <= 0) trick(b > .3 ? 'Top turn' : 'High line', 150 + hN * 260); } P.lastDir = climb;
   if (cs < -.35) P.revT += dt; else { if (P.revT > .22) trick('Cutback', 320 + P.revT * 260); P.revT = 0; }
   if (P.dropFrom && !free) { P.dropFrom = Math.max(P.dropFrom, hN); if (hN < .2 && P.dropFrom > .7) { const ft = Math.round((P.dropFrom - hN) * SZ.ft); stats.drop = Math.max(stats.drop, ft); trick(ft + ' ft drop', ft * 9); P.dropFrom = 0; if (tutorial === 1) { { const d = WS.dir > 0 ? 'right' : 'left'; hint(touch ? `Now hold ${d} and climb. Hit the top at speed to fly.` : `Now hold <b>${d}</b> and climb. Hit the top at speed to fly.`, 6); } tutorial = 2; } } } else if (hN > .82) P.dropFrom = hN;
   // the barrel
@@ -247,7 +262,7 @@ const settle = a => { const t = Math.round(a / (2 * Math.PI)) * 2 * Math.PI; ret
 function fly(dt, I) {
   P.airT += dt; P.vel.y -= 9.8 * dt; P.pos.addScaledVector(P.vel, dt); P.x = P.pos.x; P.apex = Math.max(P.apex, P.pos.y); P.grab += ((I.jump ? 1 : 0) - P.grab) * dt * 6;
   const sx = spinIn(I), gap = P.vel.y > 1 ? 99 : Math.max(0, P.pos.y - W.point(P.x, qAt(P.x, P.pos.z, 1), TP).y), eta = P.vel.y > 1 ? 9 : gap / Math.max(4, -P.vel.y), late = eta < .62; P.spinV += ((late ? settle(P.spin) * 11 : sx * 4.9) - P.spinV) * dt * (late ? 12 : 6); if (Math.abs(sx) < .1) P.spinV += (settle(P.spin) * 7 - P.spinV) * dt * 7; P.spin -= P.spinV * dt;
-  const fy = late ? 0 : I.stall - I.tuck; P.flipV += (fy * 6 - P.flipV) * dt * 6; if (!fy) P.flipV += (-settle(P.flip) * (late ? 10 : 7) - P.flipV) * dt * (late ? 12 : 7); P.flip += P.flipV * dt;
+  if (P.hold > 0 && !I.tuck || P.hold < 0 && !I.stall) P.hold = 0; const fy = late || P.hold ? 0 : I.stall - I.tuck; P.flipV += (fy * 6 - P.flipV) * dt * 6; if (!fy) P.flipV += (-settle(P.flip) * (late ? 10 : 7) - P.flipV) * dt * (late ? 12 : 7); P.flip += P.flipV * dt;
   if (P.grab > .6) { score += demo ? 0 : dt * 200 * combo; P.grabbed = (P.grabbed || 0) + dt; }
   if (!demo && P.vel.y < 1 && P.vel.y > 1 - 9.8 * dt * 1.5) note(500 + (P.apex - P.y0) * 90 + Math.abs(P.spin) * 160);
   if (P.vel.y < 0) { const b = W.bOf(W.sOf(P.x)); let q = qAt(P.x, P.pos.z, 1); if (b > .5 && q < .56) q = .60; W.frame(P.x, q, F); if (P.pos.y <= F.y + .15) { P.q = Math.max(q, qTop(b) + .012); P.air = 0; P.S = clamp(Math.hypot(P.vel.x, P.vel.y * .55), 15, 27); P.psi = .62; touchdown(true); return; } if (P.pos.y < -4) { P.q = .8; P.air = 0; touchdown(true); } }
@@ -256,13 +271,13 @@ function fly(dt, I) {
 function touchdown(big) {
   const off = Math.abs(settle(P.spin)) > .999 ? 9 : Math.abs(P.spin - Math.round(P.spin / (2 * Math.PI)) * 2 * Math.PI), fo = Math.abs(P.flip - Math.round(P.flip / (2 * Math.PI)) * 2 * Math.PI), spins = Math.round(Math.abs(P.spin) / (2 * Math.PI)), flips = big ? Math.round(Math.abs(P.flip) / (2 * Math.PI)) : 0; Sound.land();
   if (demo) { P.spin = P.flip = 0; return; }
-  if (big && (off > 1.5 || fo > 1.25)) return wipe(fo > 1.1 ? 'Landed upside down' : 'Landed sideways');
+  if (big && (off > (FW ? 2.1 : 1.5) || fo > (FW ? 1.7 : 1.25))) return wipe(fo > 1.1 ? 'Landed upside down' : 'Landed sideways');
   const ft = Math.round((P.apex - P.y0) * 3.281), clean = off < .4 && fo < .4; P.bal = clamp(P.bal - (big ? 10 : 3) - (clean ? 0 : 22), 1, 100); shake = Math.max(shake, big ? .8 : .3); if (big) dunk = 1; W.frame(P.x, P.q, F); burst(F.x, F.y, F.z, big ? 60 : 16, big ? 2.4 : 1);
   if (big) { wet = Math.max(wet, .7); stats.air = Math.max(stats.air, ft); stats.spin = Math.max(stats.spin, spins * 360); let n = flips ? (flips > 1 ? 'Double ' : '') + (P.flip > 0 ? 'backflip' : 'front flip') : ''; if (spins) n = (n ? n + ' ' : '') + spins * 360; if (!n) n = 'Air'; if ((P.grabbed || 0) > .35) n += ' grab'; n = n[0].toUpperCase() + n.slice(1); trick((clean && (spins || flips) ? 'Clean ' + n.toLowerCase() : n) + ', ' + ft + ' ft', 300 + ft * 14 + spins * 900 + flips * 1200 + (P.grabbed || 0) * 300 + (clean ? 200 : 0)); if (tutorial === 2) { hint(touch ? 'In the air, drag to spin. Tuck and Stall flip you. Hold Jump to grab.' : 'In the air: <b>left</b> and <b>right</b> spin, <b>up</b> and <b>down</b> flip, hold <b>Space</b> to grab.', 7); tutorial = 3; } }
   else if (spins) trick(spins * 360 + ' hop', 380 * spins); P.spin = P.flip = 0; P.grabbed = 0;
 }
 function wipe(why) {
-  if (mode !== 'ride') return; mode = 'wipe'; endMsg = why; hold = 0; P.dead = 1; P.hop = 0; if (!P.air) { W.frame(P.x, P.q, F); P.pos.set(F.x, F.y + .5, F.z); P.vel.set(P.S * Math.cos(P.psi) * .8, 6, -4); } P.air = 1; P.under = 0; inp.jp = 0; free = 0; Sound.wipe(); shake = 1.4; wet = 1; combo = 1; hint(''); burst(P.pos.x, P.pos.y, P.pos.z, 90, 3);
+  if (mode !== 'ride') return; if (FW) return fwCrash(why); mode = 'wipe'; endMsg = why; hold = 0; P.dead = 1; P.hop = 0; if (!P.air) { W.frame(P.x, P.q, F); P.pos.set(F.x, F.y + .5, F.z); P.vel.set(P.S * Math.cos(P.psi) * .8, 6, -4); } P.air = 1; P.under = 0; inp.jp = 0; free = 0; Sound.wipe(); shake = 1.4; wet = 1; combo = 1; hint(''); burst(P.pos.x, P.pos.y, P.pos.z, 90, 3);
 }
 function wipePhys(dt) {
   if (P.under) {                 // held down: the wave keeps pulling you up the face while it rolls over the top
@@ -272,11 +287,11 @@ function wipePhys(dt) {
   hold += dt; P.vel.y -= 9.8 * dt; P.vel.x *= 1 - dt * .5; P.pos.addScaledVector(P.vel, dt); P.x = P.pos.x; const q = Math.max(.57, qAt(P.x, P.pos.z, 1)); W.frame(P.x, q, F); if (P.pos.y < F.y) { P.pos.y = F.y; P.vel.y = Math.abs(P.vel.y) * .35; P.vel.x *= .6; P.vel.z *= .5; if (Math.random() < .5) burst(P.pos.x, P.pos.y, P.pos.z, 14, 2); }
   P.tumble += dt * 7; P.q = q; white = .95 * sst(.75, 1.15, hold); if (hold > 1.15) { P.under = 1; P.q = Math.min(q, .74); camSnap = 1; wet = 0; inp.jp = 0; if (Math.random() < .7) mantaGo(-7, 17, Math.min(.72, P.q + .04), 3.2, 6.5); hint(touch ? 'Held down. Tap Jump to come up.' : 'Held down. Press <b>Space</b> to come up.', 3); }
 }
-function finish(made) {
+function finish(made, done) {
   if (ended) return; ended = true; white = 0; const final = Math.round(score + (made ? 3000 : 0)); if (made) { score = final; Sound.cheer(1.4); } const j = Math.min(9.99, 10 * (1 - Math.exp(-final / 45000))); const k = save.size + '-' + save.mode, prev = save.best[k] || 0; if (final > prev) save.best[k] = final; store();
-  $('oTitle').textContent = made ? 'You made the lighthouse' : endMsg; $('judge').textContent = j.toFixed(2); $('oSub').textContent = final.toLocaleString('en-US') + ' points' + (final > prev ? '. New best on ' + SZ.n + '.' : '. Your best is ' + prev.toLocaleString('en-US') + '.');
+  $('oTitle').textContent = made ? 'You made the lighthouse' : done ? (fw.jumped === 1 ? 'One wave jumped' : fw.jumped + ' waves jumped') : endMsg; $('judge').textContent = j.toFixed(2); $('oSub').textContent = final.toLocaleString('en-US') + ' points' + (final > prev ? '. New best on ' + SZ.n + '.' : '. Your best is ' + prev.toLocaleString('en-US') + '.');
   const top = Math.round(stats.top * 3.6); $('stats').innerHTML = [[top + ' km/h', 'Top speed'], [stats.air + ' ft', 'Biggest air'], [stats.tube.toFixed(1) + ' s', 'In the barrel'], [Math.round(rideT) + ' s', 'Ride time'], ['x' + stats.multi, 'Best combo'], [stats.drop + ' ft', 'Biggest drop']].map(a => `<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
-  $('goals').innerHTML = [[made || save.mode === 1 && rideT > 70, save.mode ? 'Ride for 70 seconds' : 'Reach the lighthouse'], [stats.tube >= 2, 'Spend 2 seconds in the barrel'], [stats.spin >= 360, 'Land a 360 off the lip'], [top >= 95, 'Hit 95 km/h']].map(g => `<li class="${g[0] ? 'ok' : ''}">${g[1]}</li>`).join('');
+  $('goals').innerHTML = (FW ? [[fw.jumped >= 5, 'Jump five waves'], [stats.air >= 60, 'Fly 60 ft above the wave'], [stats.spin >= 720, 'Land a 720'], [stats.multi >= 6, 'Reach a x6 combo']] : [[made || save.mode === 1 && rideT > 70, save.mode ? 'Ride for 70 seconds' : 'Reach the lighthouse'], [stats.tube >= 2, 'Spend 2 seconds in the barrel'], [stats.spin >= 360, 'Land a 360 off the lip'], [top >= 95, 'Hit 95 km/h']]).map(g => `<li class="${g[0] ? 'ok' : ''}">${g[1]}</li>`).join('');
   makeCover(j, final); mode = 'over'; startReplay(false); show('over'); if (matchMedia('(hover:hover)').matches) $('bAgain').focus({ preventScroll: true });
 }
 
@@ -292,17 +307,112 @@ function titleWave(g) {
 }
 function resetDemo() { if (mode === 'title') { P.vis = 0; return; } free = 0; if (WS.dir < 0) { WS.dir = 1; setSun(); } WS.xl = WS.xc - 900; resetRider(WS.xc + 38, .62); clearTrail(); }
 
+/* ---------- free world ----------
+   An endless train of waves rolls in, each with its own peak and break. Ride anywhere, launch off any face, land behind it
+   and the next wave is already coming. fw.c holds four waves: 0 toward the beach, 1 the one you are on, 2 and 3 out to sea.
+   Positions are always measured from wave 1, so nothing ever drifts far from the origin. */
+let FW = 0; const fw = { c: [], mo: 0, lx: 0, lz: 0, jumped: 0, down: 0, from: 0, id: 0, carveT: 0 }, fwM = [], G = {};
+const PERk = () => W.PER * WS.scale, ARCk = () => W.ARC * WS.scale;
+const newWave = (hw = rnd(-52, -22)) => ({ id: ++fw.id, m: P.x + clamp(P.S * Math.cos(P.psi), -20, 20) * 5 + (Math.random() < .5 ? -1 : 1) * rnd(30, 135), hw: hw + WT.hw, g: fw.id % 4 === 0 ? 1.08 : WT.hw ? rnd(.68, 1.05) : rnd(.80, 1) });
+function cell(i) { const c = fw.c[i]; WS.xc = c.m + c.hw; WS.xl = c.m - c.hw; WS.grow = c.g; WS.zo = (i - 1) * PERk(); WS.mo = fw.mo + (i - 1) * ARCk(); }
+function inCell(z, fn) { if (!FW) return fn(); const i = clamp(1 + Math.floor((z / WS.scale + W.FR) / W.PER), 0, 3); if (i === 1) return fn(); cell(i); const r = fn(); cell(1); return r; }
+const groundY = (x, z) => inCell(z, () => W.heightAt(x, z));
+function shiftZ(d) { P.pos.z += d; rpos.z += d; cam.position.z += d; fw.lz += d; for (let i = 0; i < DROPS; i++) dp[i * 4 + 2] += d; }
+function rotate(n) { if (n > 0) { fw.c.shift(); fw.c.push(newWave()); fw.mo += ARCk(); shiftZ(-PERk()); } else { fw.c.pop(); fw.c.unshift(newWave(rnd(10, 60))); fw.mo -= ARCk(); shiftZ(PERk()); } MA.on = 0; cell(1); }
+
+function buildTrain() {
+  if (!fwM.length) {
+    const lo2 = buildWater('cell', 2.4, 110), geo = [lo2, buildWater('cell'), lo2, lo2];
+    for (let i = 0; i < 4; i++) {
+      const u = {}; for (const k of ['uXc', 'uXl', 'uGrow', 'uZo', 'uMo']) u[k] = { value: 0 }; const add = (g, m, base) => { const e = new T.Mesh(g, m); e.frustumCulled = false; e.renderOrder = base.renderOrder; scene.add(e); return e; }, wm = mat(GL.waterV, GL.waterF, u, { side: T.DoubleSide }), o = { u, water: add(geo[i], wm, water) };
+      if (i === 0) o.edge = add(buildWater('front', 2.4), wm, water); if (i === 3) o.edge = add(buildWater('rear', 2.4), wm, water);
+      if (i < 3) o.foam = add(foam.geometry, mat(GL.foamV, GL.foamF, u, Object.assign({ side: T.DoubleSide, defines: foam.material.defines }, premul)), foam);
+      if (i === 1 || i === 2) { o.mist = add(mist.geometry, mat(GL.mistV, GL.mistF, u, Object.assign({ side: T.DoubleSide }, premul)), mist); o.spray = add(spray.geometry, mat(GL.sprayV, GL.sprayF, u, premul), spray); }
+      fwM.push(o);
+    }
+  }
+}
+function showWaves(all) { water.visible = foam.visible = mist.visible = spray.visible = !FW; for (const m of fwM) for (const k of ['water', 'edge', 'foam', 'mist', 'spray']) if (m[k]) m[k].visible = !!(FW || all); }
+function fwUniforms() { for (let i = 0; i < 4; i++) { const c = fw.c[i], u = fwM[i].u; u.uXc.value = c.m + c.hw; u.uXl.value = c.m - c.hw; u.uGrow.value = c.g; u.uZo.value = (i - 1) * PERk(); u.uMo.value = fw.mo + (i - 1) * ARCk(); } cell(1); }
+
+function beginFree() {
+  FW = 1; SZ = SIZES[save.size]; WS.scale = SZ.k; WS.sect = 1; WS.dir = 1; WS.wide = 1; free = 0; dunk = 0; front = false; setSun(); score = shown = 0; combo = 1; comboT = 0; rideT = 0; prog = 0; peak = 1; hold = 0; white = 0; wet = 0; best = null; ended = false; rec.length = 0; ts = 1; vp = 0;
+  stats = { top: 0, tube: 0, air: 0, spin: 0, tricks: 0, drop: 0, multi: 1 }; log = {}; recent = []; resetRider(0, .92); P.S = 18; P.psi = chPsi = -Math.PI / 2; Object.assign(fw, { mo: 0, jumped: 0, down: 0, id: 0, carveT: 0, lx: 150 }); fw.lz = -430;
+  fw.c = [newWave(20), newWave(-34), newWave(), newWave()]; cell(1); skiState.on = 0; $('tow').style.display = 'none'; showWaves(); clearTrail(); da.fill(0); mantaT = clock + 14; mode = 'ride'; show('hud'); $('pop').textContent = ''; camSnap = poseSnap = 1; tutorial = 0; save.rides++; store();
+  hint(touch ? 'Drag to steer. Hold Tuck for speed, charge the wave and fly over the back.' : 'Steer with <b>left</b> and <b>right</b>. Hold <b>up</b> for speed, charge the wave and fly over the back.', 7); canvas.focus({ preventScroll: true });
+}
+
+function readInput(dt) { cin.x = inp.x; cin.tuck = inp.tuck; cin.stall = inp.stall; cin.jump = inp.jump; if (inp.jp) { cin.jp = 1; inp.jp = 0; } P.lead += (cin.x - P.lead) * Math.min(1, dt * 7); { const w = 6.6; P.trv += ((P.lead - P.tr) * w * w - P.trv * 1.9 * w) * dt; P.tr += P.trv * dt; } P.tuck += (cin.tuck - P.tuck) * dt * 7; P.stall += (cin.stall - P.stall) * dt * 7; }
+function fwStep(dt) {
+  for (let i = 0; i < 4; i++) { const c = fw.c[i], far = P.x - c.m, lim = 300 + Math.max(0, c.hw); c.hw = Math.min(150, c.hw + dt * [5, 5.5, 3, 1][i]); if (Math.abs(far) > lim) c.m += (far - Math.sign(far) * lim) * dt * .6; } cell(1);
+  const rz = P.air ? P.pos.z : F.z || 0; fw.lz = clamp(fw.lz + W.FLOW * dt, rz - 950, rz - 270); fw.lx = clamp(fw.lx, P.x - 520, P.x + 520); readInput(dt);
+  if (fw.down > 0) return fwDown(dt); if (P.air) fwFly(dt); else fwRide(dt);
+}
+const vert = (f, c, s) => (f.ty * c + f.dy * s) * P.S - f.dy * W.FLOW;      // how fast the water under you is lifting you, in the frame of the wave
+function fwRide(dt) {
+  W.frame(P.x, P.q, F); const I = cin; const hN = F.h / (30 * WS.scale), b = F.b, top = qTop(b);
+  const rate = P.tr * (2.15 - .020 * P.S) * (1 - .22 * P.tuck) * (1 + .5 * P.stall); P.yaw += (rate - P.yaw) * Math.min(1, dt * 7.5); P.psi -= P.yaw * dt; P.psi = Math.atan2(Math.sin(P.psi), Math.cos(P.psi));
+  const sn = Math.sin(P.psi), cs = Math.cos(P.psi), grade = F.ty * cs + F.dy * sn, vt = 18.5 + 11.5 * P.tuck, vy0 = vert(F, cs, sn);
+  let a = -9.8 * .44 * grade + (P.S < vt ? (vt - P.S) * .85 * (1 - P.stall) : -(P.S - vt) * .10) - Math.abs(P.tr) * P.S * .030 - P.stall * 12 * sst(7, 12, P.S); P.S = clamp(P.S + a * dt, 6, 40); P.carve = Math.abs(P.tr) * clamp(P.S / 20, 0, 1.3);
+  if (I.jp) { I.jp = 0; return takeoff(Math.max(vy0, 0) + 5.2 + P.S * .06, cs, sn); }
+  P.x += P.S * cs * dt; P.q -= (-P.S * sn + W.FLOW) * dt / F.dsdq; if (P.q < 0) { rotate(1); P.q = .9995; } else if (P.q > 1) { rotate(-1); P.q = .0005; }
+  W.frame(P.x, P.q, G); const vy1 = vert(G, cs, sn), up = -P.S * sn + W.FLOW;
+  // wherever the water drops away faster than gravity can pull you down, you fly
+  if (vy0 > 4.4 + 3.2 * Math.max(0, WS.chop - 1) && (vy1 - vy0) / dt < -11.5) return takeoff(vy0, cs, sn);
+  if (G.b > .44 && P.q < qTop(G.b) && P.q > .30) { if (sn > .1) { if (P.q > .405) return takeoff(1, cs, sn); } else if (G.b > .86) return fwCrash('The lip threw you'); else if (up > 5) { P.q = qTop(G.b); return takeoff(Math.max(vy0, 7), cs, sn); } else { P.q = qTop(G.b); P.psi += (1 - P.psi) * Math.min(1, dt * 5); } }
+  // the barrel and the whitewater
+  W.lip(P.x, TP); const under = b > .56 && F.z > TP.z + .8 && F.y < TP.y + 1 && P.q > .56 && b < 1; P.tube += ((under ? 1 : 0) - P.tube) * dt * 4; if (under) { P.tubeT += dt; stats.tube += dt; score += dt * 750 * combo; comboT = 5; note(400 + P.tubeT * 900); if (P.tubeT > .4 && P.tubeT - dt <= .4) pop('In the barrel'); } else if (P.tubeT > 0) { if (P.tubeT > .6) { trick('Barrel', 700 * P.tubeT + 300); wet = 1; } P.tubeT = 0; }
+  if (!under && b > .82 && b < 1.02 && Math.abs(F.z - TP.z) < 2.4 * WS.scale && TP.y < F.y + 2.4 && P.q > .56 && F.z < -8) return fwCrash('The lip landed on you');
+  const churn = b > 1.02 && P.q > .14 && P.q < .90; P.bal = clamp(P.bal + (churn ? -34 : 18) * dt, 0, 100); if (churn) { P.S = Math.max(8, P.S - 9 * dt); shake = Math.max(shake, .35); if (Math.random() < dt * 14) burst(F.x, F.y + .4, F.z, 5, 1.6); } if (P.bal <= 0) return fwCrash('Swallowed by the whitewater'); P.wob += (sst(45, 8, P.bal) - P.wob) * dt * 4;
+  if (P.carve > .62) { fw.carveT += dt; if (fw.carveT > 1.05 && fw.carveT - dt <= 1.05) trick(hN > .35 ? 'Wall carve' : 'Power carve', 260 + P.S * 8); } else fw.carveT = 0;
+  if (hN > .82) P.dropFrom = hN; else if (P.dropFrom && sn > .3 && hN < .2) { const ft = Math.round((P.dropFrom - hN) * SZ.ft); stats.drop = Math.max(stats.drop, ft); trick(ft + ' ft drop', ft * 9); P.dropFrom = 0; } else if (hN < .1) P.dropFrom = 0;
+  track(dt, F); if (P.carve > .22 || Math.random() < .4) carveSpray(dt, F, sn, cs);
+}
+function takeoff(vy, cs, sn) {
+  W.frame(P.x, P.q, F); const hN = F.h / (30 * WS.scale), out = sn < -.15 && hN > .45; P.air = 1; P.airT = 0; P.spin = P.flip = 0; P.spinV = P.yaw; P.flipV = 0; P.grabbed = 0; P.hold = cin.tuck ? 1 : cin.stall ? -1 : 0; P.pos.set(F.x, F.y + .1, F.z); const boost = out ? 1.12 : 1;
+  P.vel.set(F.tx * cs * P.S, clamp(vy * boost + (out && cin.jump ? 2.5 : 0), 1, 25 * Math.sqrt(WS.scale)), (F.tz * cs + F.dz * sn) * P.S - F.dz * W.FLOW); if (out) { P.vel.z = Math.max(P.vel.z, 11); P.vel.y = Math.max(P.vel.y, 9); } P.apex = P.y0 = F.y; fw.from = out ? fw.c[1].id : 0; Sound.jump(); burst(F.x, F.y, F.z, vy > 7 ? 30 : 10, vy > 7 ? 1.5 : .7);
+}
+function airTurn(dt, I, eta) {
+  const sx = I.x, late = eta < .62; P.spinV += ((late ? settle(P.spin) * 11 : sx * 4.9) - P.spinV) * dt * (late ? 12 : 6); if (Math.abs(sx) < .1) P.spinV += (settle(P.spin) * 7 - P.spinV) * dt * 7; P.spin -= P.spinV * dt;
+  if (P.hold > 0 && !I.tuck || P.hold < 0 && !I.stall) P.hold = 0; const fy = late || P.hold ? 0 : I.stall - I.tuck; P.flipV += (fy * 5.2 - P.flipV) * dt * 6; if (!fy) P.flipV += (-settle(P.flip) * (late ? 10 : 7) - P.flipV) * dt * (late ? 12 : 7); P.flip += P.flipV * dt; P.grab += ((I.jump ? 1 : 0) - P.grab) * dt * 6; if (P.grab > .6) { score += dt * 200 * combo; P.grabbed = (P.grabbed || 0) + dt; }
+}
+function fwFly(dt) {
+  P.airT += dt; P.vel.y -= 9.8 * dt; P.pos.addScaledVector(P.vel, dt); P.x = P.pos.x; P.apex = Math.max(P.apex, P.pos.y); if (P.pos.z > W.BK * WS.scale) rotate(1); else if (P.pos.z < -W.FR * WS.scale) rotate(-1);
+  let q = qAt(P.x, P.pos.z); W.frame(P.x, q, F); const gap = Math.max(0, P.pos.y - F.y); airTurn(dt, cin, P.vel.y > 1 ? 9 : gap / Math.max(4, -P.vel.y)); if (P.vel.y < 1 && P.vel.y > 1 - 14.7 * dt) note(500 + (P.apex - P.y0) * 90 + Math.abs(P.spin) * 160);
+  if (P.pos.y <= F.y + .12 && P.airT > .1 && P.vel.y < 6) {
+    const wz = P.vel.z - W.FLOW, sp = Math.hypot(P.vel.x, wz), over = fw.from && (fw.from !== fw.c[1].id || P.q < 2 && q < .24), h = P.airT > .75; if (F.b > .5 && q > .42 && q < .56) q = .58; P.q = q; P.air = 0; P.psi = sp > 3 ? Math.atan2(-wz, P.vel.x) : P.psi; P.S = clamp(sp + 2, 14, 30); touchdown(h); if (!P.dead && over) { fw.jumped++; trick('Over wave ' + fw.jumped, 500, 1); } fw.from = 0;
+  }
+}
+function fwCrash(why) { if (fw.down > 0) return; fw.down = 2.1; P.dead = 1; P.air = 1; P.hop = 0; P.tumble = 0; W.frame(P.x, P.q, F); if (P.pos.distanceTo(up2.set(F.x, F.y, F.z)) > 3) P.pos.set(F.x, F.y + .4, F.z); P.vel.set(P.S * Math.cos(P.psi) * .6, 5, -P.S * Math.sin(P.psi) * .5 + W.FLOW); Sound.wipe(); shake = 1.1; wet = 1; combo = 1; pop(why); burst(P.pos.x, P.pos.y, P.pos.z, 60, 2.4); }
+function fwDown(dt) {
+  fw.down -= dt; P.vel.y -= 9.8 * dt; P.vel.x *= 1 - dt; P.pos.addScaledVector(P.vel, dt); P.x = P.pos.x; if (P.pos.z > W.BK * WS.scale) rotate(1); else if (P.pos.z < -W.FR * WS.scale) rotate(-1); const q = qAt(P.x, P.pos.z); W.frame(P.x, q, F); P.q = q; P.tumble += dt * (P.pos.y < F.y + .2 ? 2 : 7);
+  if (P.pos.y < F.y - .3) { P.pos.y = F.y - .3; P.vel.y = Math.max(0, P.vel.y) + 1.5; P.vel.z += (W.FLOW - P.vel.z) * dt * 3; } white = .9 * sst(.55, .12, fw.down);
+  if (fw.down <= 0) {      // up you pop, board under your feet, on clean water with the next wave ahead
+    const c = fw.c[1], side = P.x > c.m ? 1 : -1; P.q = .925; if (Math.abs(P.x - c.m) < c.hw + 46) P.x = c.m + side * (Math.max(0, c.hw) + 60); Object.assign(P, { dead: 0, air: 0, S: 15, psi: -Math.PI / 2, tr: 0, trv: 0, yaw: 0, lead: 0, bal: 100, tumble: 0, spin: 0, flip: 0, tubeT: 0, wob: 0, vis: 1 }); chPsi = P.psi; camSnap = poseSnap = 1; whiteOut = 1; cin.jp = 0;
+  }
+}
+let whiteOut = 0;
+/* low and far back, always behind the way you are heading */
+function camFree(dt, snap) {
+  let d = P.psi - chPsi; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!P.dead) chPsi += d * (snap ? 1 : Math.min(1, dt * (P.air ? 1.2 : 3.1))); const c = Math.cos(chPsi), s = Math.sin(chPsi), L = (P.air ? 10.2 : 8.4) + P.S * .035, gy = groundY(rpos.x - c * L, rpos.z + s * L); wantO.set(-c * L, 0, s * L);
+  if (P.air) { wantO.y = Math.max(1.9 - clamp(P.vel.y, -14, 14) * .13, gy + 1.5 - rpos.y); tgt.set(c * 7, .4 + clamp(P.vel.y, -14, 14) * .06, -s * 7); }
+  else { const rise = clamp(rpos.y - gy, -12, 12); wantO.y = Math.max(lerp(2.8, gy + 2.5 - rpos.y, .62), gy + 1.4 - rpos.y); tgt.set(c * 9, 1.1 + clamp(rise, -6, 7) * .42, -s * 9); }
+  if (back) { wantO.set(c * 8.5, Math.max(2.6, groundY(rpos.x + c * 8.5, rpos.z - s * 8.5) + 1.6 - rpos.y), -s * 8.5); tgt.set(-c * 9, 2, s * 9); }
+  return vfov(save.fov) + clamp(P.S - 17, 0, 14) * .65 + (P.air ? 3 : 0);
+}
+
 /* ---------- foam memory, spray ---------- */
 let stN = 0; function stamp(x, a, r, v) { if (stN >= STAMPS) return; const o = stN++ * 4; stA[o] = x; stA[o + 1] = a; stA[o + 2] = r; stA[o + 3] = v; }
 function clearTrail() { if (!trailRT) return; R.setRenderTarget(trailRT); R.setClearColor(0, 0); R.clear(); R.setRenderTarget(null); }
-let lastSt = null; function track(dt, f) { const M = f.arc - WS.flow, w = .16 + P.carve * .30, cx = Math.cos(P.psi), sx = Math.sin(P.psi), n = 2; if (stN > STAMPS - 4) return; const x = P.x - cx * .7, a = M + sx * .7, D = WS.dir; stamp(D * (x - sx * w), a - cx * w, .30, .95); stamp(D * (x + sx * w), a + cx * w, .30, .95); stamp(D * x, a, .42 + P.carve * .5, .42 + .5 * P.carve); }
+let lastSt = null; function track(dt, f) { const M = f.arc - WS.flow, w = .16 + P.carve * .30, cx = Math.cos(P.psi), sx = Math.sin(P.psi), n = 2; if (stN > STAMPS - 5) return; const x = P.x - cx * .7, a = M + sx * .7, D = WS.dir; stamp(D * (x - sx * w), a - cx * w, .30, .95); stamp(D * (x + sx * w), a + cx * w, .30, .95); stamp(D * x, a, .42 + P.carve * .5, .42 + .5 * P.carve); if (WT.rip < .9) stamp(D * (x - cx * .8), a + sx * .8, 1.7 + 1.6 * P.carve, -.9); }
 function trailPass(dt) {
-  fadeMat.uniforms.k.value = Math.exp(-dt / 3.4); pass(fadeMat, trailRT);
+  fadeMat.uniforms.k.value.set(Math.exp(-dt / 3.4), Math.exp(-dt / 10), 0); pass(fadeMat, trailRT);
   if (stN) { for (let i = stN; i < STAMPS; i++) { stA[i * 4 + 2] = 0; stA[i * 4 + 3] = 0; } trailMesh.geometry.attributes.st.needsUpdate = true; trailMesh.geometry.instanceCount = stN; R.setRenderTarget(trailRT); R.render(trailS, trailC); stN = 0; }
 }
 function drop(x, y, z, vx, vy, vz, size, life, al) { const i = di = (di + 1) % DROPS; dp[i * 4] = x; dp[i * 4 + 1] = y; dp[i * 4 + 2] = z; dp[i * 4 + 3] = size; da[i * 2] = al; da[i * 2 + 1] = Math.random(); const o = i * 5; dv[o] = vx; dv[o + 1] = vy; dv[o + 2] = vz; dv[o + 3] = life; dv[o + 4] = al; }
 const rnd = (a, b) => a + Math.random() * (b - a);
-function burst(x, y, z, n, k) { for (let i = 0; i < n * 2; i++) i & 1 ? drop(x + rnd(-1, 1) * k * .4, y + rnd(0, .5), z + rnd(-1, 1) * k * .4, P.S * .4 + rnd(-5, 5) * k, rnd(2, 8) * Math.sqrt(k), rnd(-5, 5) * k, rnd(.014, .055), rnd(.5, 1.5), .9) : drop(x + rnd(-1, 1) * k * .5, y + rnd(0, .5), z + rnd(-1, 1) * k * .5, P.S * .4 + rnd(-4, 4) * k, rnd(2, 6) * Math.sqrt(k), rnd(-4, 4) * k, rnd(.25, .8) * Math.sqrt(k), rnd(.5, 1.4), .26); }
+const bx = () => FW ? Math.cos(P.psi) : 1;
+function burst(x, y, z, n, k) { for (let i = 0; i < n * 2; i++) i & 1 ? drop(x + rnd(-1, 1) * k * .4, y + rnd(0, .5), z + rnd(-1, 1) * k * .4, P.S * .4 * bx() + rnd(-5, 5) * k, rnd(2, 8) * Math.sqrt(k), rnd(-5, 5) * k, rnd(.014, .055), rnd(.5, 1.5), .9) : drop(x + rnd(-1, 1) * k * .5, y + rnd(0, .5), z + rnd(-1, 1) * k * .5, P.S * .4 * bx() + rnd(-4, 4) * k, rnd(2, 6) * Math.sqrt(k), rnd(-4, 4) * k, rnd(.25, .8) * Math.sqrt(k), rnd(.5, 1.4), .26); }
 let sprAcc = 0;
 function carveSpray(dt, f, sn, cs) {
   const c = P.carve, sgn = P.tr >= 0 ? -1 : 1; sprAcc += dt * (22 + 260 * c * clamp((P.S - 9) / 12, 0, 1.4)); // thrown off the outside rail
@@ -316,11 +426,11 @@ function dropsStep(dt) {
 
 /* ---------- record and replay ---------- */
 const FIELDS = ['x', 'q', 'S', 'psi', 'tr', 'crouch', 'air', 'hop', 'spin', 'flip', 'grab', 'stall', 'tuck', 'tube', 'wob', 'carve', 'vis', 'tumble', 'dead', 'lead', 'bump', 'under'];
-function snap() { const o = { t: clock, xc: WS.xc, xl: WS.xl, dir: WS.dir, slide, flow: WS.flow, grow: WS.grow, prog, peak, px: P.pos.x, py: P.pos.y, pz: P.pos.z, sc: WS.scale }; for (const f of FIELDS) o[f] = P[f]; return o; }
-function apply(o) { clock = o.t; WS.xc = o.xc; WS.xl = o.xl; slide = o.slide; if (WS.dir !== o.dir) { WS.dir = o.dir; setSun(); camSnap = 1; } WS.flow = o.flow; WS.grow = o.grow; WS.scale = o.sc; prog = o.prog; peak = o.peak; P.pos.set(o.px, o.py, o.pz); for (const f of FIELDS) P[f] = o[f]; }
+function snap() { const o = { t: clock, xc: WS.xc, xl: WS.xl, dir: WS.dir, slide, flow: WS.flow, grow: WS.grow, prog, peak, px: P.pos.x, py: P.pos.y, pz: P.pos.z, sc: WS.scale }; if (FW) o.fw = { c: fw.c.map(c => ({ ...c })), mo: fw.mo, lx: fw.lx, lz: fw.lz }; for (const f of FIELDS) o[f] = P[f]; return o; }
+function apply(o) { clock = o.t; WS.xc = o.xc; WS.xl = o.xl; slide = o.slide; if (WS.dir !== o.dir) { WS.dir = o.dir; setSun(); camSnap = 1; } WS.flow = o.flow; WS.grow = o.grow; WS.scale = o.sc; prog = o.prog; peak = o.peak; P.pos.set(o.px, o.py, o.pz); if (o.fw) { fw.c = o.fw.c; fw.mo = o.fw.mo; fw.lx = o.fw.lx; fw.lz = o.fw.lz; cell(1); } for (const f of FIELDS) P[f] = o[f]; }
 let rp = { t: 0, i0: 0, cut: 0, cam: 2 };
-function startReplay(full) { rp.full = full; rp.i0 = Math.max(0, rec.length - 60 * 16); if (best) { const i = rec.indexOf(best.f); if (i > 0 && i < rp.i0) rp.i0 = Math.max(0, i - 240); } rp.t = 0; rp.cam = 2; rp.cut = 0; rp.hold = 0; $('rAng').textContent = 'Angle: auto'; P.pos = new V3(); clearTrail(); da.fill(0); for (let i = 0; i < DROPS; i++) dv[i * 5 + 3] = 0; camSnap = 1; }
-const RC = [4, 6, 1, 0, 2, 5, 3], RCN = ['Front', 'In the water', 'Wide', 'Chase', 'Lighthouse', 'Orbit', 'Helmet'];
+function startReplay(full) { rp.full = full; rp.i0 = Math.max(0, rec.length - 60 * 16); if (best) { const i = rec.indexOf(best.f); if (i > 0 && i < rp.i0) rp.i0 = Math.max(0, i - 240); } rp.t = 0; rp.cam = 0; rp.cut = 0; rp.hold = 0; $('rAng').textContent = 'Angle: auto'; P.pos = new V3(); clearTrail(); da.fill(0); for (let i = 0; i < DROPS; i++) dv[i * 5 + 3] = 0; camSnap = 1; }
+const RC = [4, 6, 1, 2, 0], RCN = ['Front', 'In the water', 'Wide', 'Lighthouse', 'Chase'];
 function repAngle() { rp.cam = (rp.cam + 1) % RC.length; rp.hold = 1; rp.cut = 0; camSnap = 1; $('rAng').textContent = 'Angle: ' + RCN[rp.cam]; }
 function replayStep(dt) { if (rec.length < 5) return; rp.t += dt * 60 * .8; rp.cut += dt; let i = rp.i0 + (rp.t | 0); if (i >= rec.length - 1) { rp.t = 0; i = rp.i0; clearTrail(); camSnap = 1; } apply(rec[i]); if (rp.cut > 4.2 && !rp.hold) { rp.cut = 0; rp.cam = (rp.cam + 1) % RC.length; camSnap = 1; } W.S.t = clock; if (!P.air && !P.dead && P.hop <= 0) { W.frame(P.x, P.q, F); track(dt, F); if (P.carve > .28 || Math.random() < .3) carveSpray(dt, F, Math.sin(P.psi), Math.cos(P.psi)); } }
 
@@ -328,7 +438,7 @@ function replayStep(dt) { if (rec.length < 5) return; rp.t += dt * 60 * .8; rp.c
 const QS = new T.Quaternion(), X = new V3(), Y = new V3(), Z = new V3(), M4 = new T.Matrix4(), QA = new T.Quaternion(), QB = new T.Quaternion(), up = new V3(), rpos = new V3(), Yw = new V3(0, 1, 0), hd = new V3(1, 0, 0);
 let poseSnap = 1; function pose(dt) {
   rig.visible = P.vis > .5;
-  if (P.air) { rpos.copy(P.pos); const h = Math.atan2(-P.vel.z, P.vel.x || 1); if (P.dead) { X.set(1, 0, 0); Y.set(0, 1, 0); } else { X.set(.93, .16 * clamp(P.vel.y / 8, -1, 1), -.30).normalize(); Y.set(-.05, .92, -.32); } Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X); }
+  if (P.air) { rpos.copy(P.pos); const h = Math.atan2(-P.vel.z, P.vel.x || 1); if (P.dead) { X.set(1, 0, 0); Y.set(0, 1, 0); } else if (FW) { X.set(Math.cos(P.psi), .30 * clamp(P.vel.y / 12, -1, 1), -Math.sin(P.psi)).normalize(); Y.set(0, 1, 0); } else { X.set(.93, .16 * clamp(P.vel.y / 8, -1, 1), -.30).normalize(); Y.set(-.05, .92, -.32); } Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X); }
   else { W.frame(P.x, P.q, F); const c = Math.cos(P.psi), s = Math.sin(P.psi); X.set(F.tx * c, F.ty * c + F.dy * s, F.tz * c + F.dz * s).normalize(); Y.set(F.nx, F.ny, F.nz); Z.crossVectors(X, Y).normalize(); Y.crossVectors(Z, X); rpos.set(F.x + F.nx * (P.hop + .02), F.y + F.ny * (P.hop + .02), F.z + F.nz * (P.hop + .02)); }
   hd.copy(X); M4.makeBasis(X, Y, Z); QA.setFromRotationMatrix(M4); if (P.dead || QS.dot(QA) === 0 || poseSnap) QS.copy(QA); else QS.slerp(QA, 1 - Math.exp(-dt * (P.air ? 5 : 13))); poseSnap = 0; QA.copy(QS); hd.set(1, 0, 0).applyQuaternion(QA); rig.scale.z = WS.dir; const roll = P.tr * (.62 + .012 * P.S) * (P.air || P.hop > 0 ? .3 : 1);
   QA.multiply(QB.setFromAxisAngle(up.set(0, 1, 0), P.spin)); if (P.flip) QA.multiply(QB.setFromAxisAngle(up.set(0, 0, 1), P.flip)); QA.multiply(QB.setFromAxisAngle(up.set(1, 0, 0), roll)); if (P.dead) QA.multiply(QB.setFromEuler(new T.Euler(P.tumble * 1.1, P.tumble * .7, P.tumble * .9)));
@@ -351,13 +461,16 @@ function skiStep(dt) {
 /* ---------- cameras ---------- */
 const up2 = new V3(); let dropW = 0, camSnap = 1, chPsi = .4, orbit = { a: 0, e: .18, d: 11 }, lens = 35, roll = 0; const off = new V3(), wantO = new V3(), tgt = new V3(), look = new V3(), cp = new V3(), Cf = {};
 const fovFit = f => { const a = innerWidth / innerHeight; return a >= 1.2 ? f : clamp(2 * Math.atan(Math.tan(f * Math.PI / 360) * lerp(1.45, 1, clamp((a - .45) / .75, 0, 1))) * 180 / Math.PI, 10, 98); };
-function dry(p, m) { const y = W.heightAt(p.x, p.z) + m; if (p.y < y) p.y = y; }
+function dry(p, m) { const y = groundY(p.x, p.z) + m; if (p.y < y) p.y = y; }
+const vfov = h => 2 * Math.atan(Math.tan(h * Math.PI / 360) / 1.7778) * 57.2958;      // the setting is the familiar horizontal angle on a 16:9 screen
+function setView(v, quiet) { save.fov = clamp(Math.round(v), 70, 130); store(); $('fov').value = save.fov; $('fovV').textContent = save.fov + '\u00b0'; if (!quiet && (mode === 'ride' || mode === 'tow')) hint('Field of view ' + save.fov + '\u00b0', 1.1); }
 function camera(dt, kind) {
   const k = WS.scale; let fov = 66, tx, snap = camSnap; camSnap = 0;
   if (kind === 'title') {
     const a = Math.sin(clock * .05) * .5, L = land.position; cp.set(L.x + 4 + a * 6, 0, L.z - 232); cp.y = Models.landH(4, -232) + 5; tgt.set(lerp(4, 12, sst(6, 22, tl)) + a * 8, lerp(-58, -2, sst(.5, 1.3, innerWidth / innerHeight)), 0); cam.position.copy(cp); cam.lookAt(tgt); setFov(fovFit(innerWidth / innerHeight < 1 ? 22 : 15.5)); return;
   }
-  if (kind === 0) {            // rides the water behind the board, so you look up the wall as you climb it
+  if (kind === 0 && FW) fov = camFree(dt, snap);
+  else if (kind === 0) {            // rides the water behind the board, so you look up the wall as you climb it
     if (P.air) { wantO.set(-7.4, clamp(2.2 - P.vel.y * .16, -.8, 4.2), -5.2); tgt.set(5, .8 - clamp(P.vel.y, -12, 8) * -.06, 2.2); }
     else {
       let d = P.psi - chPsi; d = Math.atan2(Math.sin(d), Math.cos(d)); chPsi += d * (snap ? 1 : Math.min(1, dt * 2.7)); W.frame(P.x, P.q, Cf); const L = 6.9 - .8 * P.tube, c = Math.cos(chPsi), s = Math.sin(chPsi), b = Cf.b; const qx = clamp(P.q - s * L / Cf.dsdq, b > .5 ? .585 : .2, .985); const rx = P.x, ry = Cf.y, rz = Cf.z;
@@ -366,10 +479,10 @@ function camera(dt, kind) {
       if (mode === 'tow') { wantO.set(0, 3.5, 8.4); tgt.set(0, 1.4, -18); }
     }
     { const a = innerWidth / innerHeight; if (a < 1 && mode !== 'tow') tgt.multiplyScalar(lerp(.42, 1, sst(.45, 1, a))); }
-    if (back) { wantO.set(8.5, 2.8, -7.5); tgt.set(-9, 3.5, 1.5); } fov = 66 + clamp(P.S - 16, 0, 14) * .7 + P.tube * 8 + (P.air ? 0 : dropW * 9);
+    if (back) { wantO.set(8.5, 2.8, -7.5); tgt.set(-9, 3.5, 1.5); } fov = vfov(save.fov) + clamp(P.S - 16, 0, 14) * .7 + P.tube * 8 + (P.air ? 0 : dropW * 9);
   } else if (kind === 1) { wantO.set(-26 * k, 13 * k - rpos.y * .25, -46 * k); tgt.set(9 * k, (14 * k - rpos.y) * .75, 6); fov = 56; }
   else if (kind === 2) { const L = land.position; cp.set(L.x + WS.dir * (Models.FORT.x + 9), L.y + Models.FORT.y + 15.5, L.z + Models.FORT.z + 8); cam.position.copy(cp); tgt.set(rpos.x - 6, lerp(rpos.y, 15 * k, .6), rpos.z); cam.lookAt(tgt); setFov(fovFit(clamp(2 * Math.atan(27 * k / cp.distanceTo(tgt)) * 57.3, 3, 60))); return; }
-  else if (kind === 3) { rider.updateWorldMatrix(true, true); const h = rider.userData.m.head.getWorldPosition(new V3()); cam.position.copy(h).addScaledVector(hd, .16).addScaledVector(Yw, .16); look.copy(h).addScaledVector(hd, 10); look.y += 1.2; look.z += P.air ? 0 : 2 * Math.cos(P.psi); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-P.tr * .22); if (P.spin) cam.rotateY(P.spin); setFov(fovFit(88)); return; }
+  else if (kind === 3) { rider.updateWorldMatrix(true, true); const h = rider.userData.m.head.getWorldPosition(new V3()); cam.position.copy(h).addScaledVector(hd, .10).addScaledVector(Yw, .20); look.copy(h).addScaledVector(hd, 10); look.y -= P.air ? 2.2 : 1.5; if (!FW) look.z += P.air ? 0 : 2 * Math.cos(P.psi); cam.up.set(0, 1, 0); cam.lookAt(look); cam.rotateZ(-P.tr * .22); if (P.spin) cam.rotateY(P.spin); setFov(fovFit(Math.min(105, vfov(save.fov + 14)))); return; }
   else if (kind === 4) { wantO.set(15, 3.5 - Math.min(rpos.y, 9) * .15, -17); tgt.set(-5, 3.6, 2); fov = 58; }
   else if (kind === 5) { const a = clock * .22; wantO.set(Math.cos(a) * 16 + 6, 9 + 2 * Math.sin(a), -22 + Math.sin(a) * 6); tgt.set(-2, 1, 0); fov = 52; }
   else if (kind === 6) {         // a housing held in the wave ahead of the board: half in, half out, often under
@@ -381,7 +494,7 @@ function camera(dt, kind) {
   if (kind === 0 && !back) {     // the surfer never drifts out of the middle of the frame
     const a = up2.copy(tgt).sub(cam.position).normalize(), b = look2.copy(rpos).sub(cam.position); b.y += 1; b.normalize(); const an = a.angleTo(b), lim = .40 * clamp(cam.aspect / 1.3, .55, 1); if (an > lim) { a.multiplyScalar(lim / an).addScaledVector(b, 1 - lim / an); tgt.copy(cam.position).addScaledVector(a, 20); }
   }
-  cam.up.set(0, 1, 0); cam.lookAt(tgt); roll = lerp(roll, kind === 0 && !back ? -P.tr * .10 : 0, Math.min(1, dt * 4)); cam.rotateZ(calm ? 0 : roll + (kind === 7 ? .16 * Math.sin(hold * 1.1) : kind === 6 ? .05 * Math.sin(clock * 1.3) : 0)); setFov(fovFit(fov), dt, snap);
+  cam.up.set(0, 1, 0); cam.lookAt(tgt); roll = lerp(roll, kind === 0 && !back && !P.air ? -P.tr * .10 : 0, Math.min(1, dt * 4)); cam.rotateZ(calm ? 0 : roll + (kind === 7 ? .16 * Math.sin(hold * 1.1) : kind === 6 ? .05 * Math.sin(clock * 1.3) : 0)); setFov(fovFit(fov), dt, snap);
 }
 function setFov(f, dt, sn) { const v = dt && !sn ? lerp(cam.fov, f, Math.min(1, dt * 4)) : f; if (Math.abs(v - cam.fov) > .003) { cam.fov = v; } cam.updateProjectionMatrix(); }
 function photoCam() { const d = orbit.d * lens / 24, c = Math.cos(orbit.e); cam.position.set(rpos.x + Math.sin(orbit.a) * c * d, rpos.y + 1 + Math.sin(orbit.e) * d, rpos.z - Math.cos(orbit.a) * c * d); cam.up.set(0, 1, 0); cam.lookAt(tgt.set(rpos.x, rpos.y + 1, rpos.z)); setFov(2 * Math.atan(12 / lens) * 57.2958); }
@@ -389,9 +502,10 @@ function photoCam() { const d = orbit.d * lens / 24, c = Math.cos(orbit.e); cam.
 /* ---------- draw ---------- */
 let close = 0;
 function uniforms(kindTitle) {
-  U.uTime.value = clock; WS.t = clock; U.uXc.value = WS.xc; U.uGrow.value = WS.grow; U.uScale.value = WS.scale; U.uFlow.value = WS.flow; U.uSect.value = WS.sect; U.uVp.value = vp; U.uPeak.value = peak * WS.scale;
+  if (FW) fwUniforms(); U.uZo.value = WS.zo; U.uMo.value = WS.mo; U.uWide.value = WS.wide; U.uTime.value = clock; WS.t = clock; U.uXc.value = WS.xc; U.uGrow.value = WS.grow; U.uScale.value = WS.scale; U.uFlow.value = WS.flow; U.uSect.value = WS.sect; U.uVp.value = vp; U.uPeak.value = peak * WS.scale;
   U.uLace.value = kindTitle ? 1 : .22; U.uXl.value = WS.xl; land.scale.x = WS.dir;
-  if (kindTitle) land.position.set(-30, 0, -(205 + W.FLOW * (18 - tl)));
+  if (FW) land.position.set(fw.lx, 0, fw.lz);
+  else if (kindTitle) land.position.set(-30, 0, -(205 + W.FLOW * (18 - tl)));
   else {                         // the ski points you straight at the fort, then it swings round ahead of whichever way you go and keeps growing
     const e = sst(0, 1, slide), p = land01, m = (WS.xc + WS.xl) / 2, f = (1 / lerp(1 / 555, 1 / 206, p) - 206) / 349, fz = lerp(lerp(760, 520, sst(0, 1, lead01)), lerp(142, 240, f), e), fx = e * (lerp(150, 500, f) - 60 * sst(.92, 1, p)); land.position.set(lerp(m, WS.xc + 35, e) + fx, 0, 58 - fz);
   }
@@ -412,19 +526,24 @@ function placeMantas(dt) {
 }
 const look2 = new V3();
 function waterline(k) {
-  const c = cam.position; if (k) { U.uUw.value = 0; } else { W.nearest(c.x, c.y, c.z, NF); const v = U.uWPl.value; if (NF.sd < -1) v.set(0, 0, 0, -1); else v.set(NF.nx, NF.ny, NF.nz, -(NF.nx * NF.x + NF.ny * NF.y + NF.nz * NF.z)); U.uUw.value = NF.sd < 1 ? 1 : 0; }
+  const c = cam.position; if (k) { U.uUw.value = 0; } else { inCell(c.z, () => W.nearest(c.x, c.y, c.z, NF)); const v = U.uWPl.value; if (NF.sd < -1) v.set(0, 0, 0, -1); else v.set(NF.nx, NF.ny, NF.nz, -(NF.nx * NF.x + NF.ny * NF.y + NF.nz * NF.z)); U.uUw.value = NF.sd < 1 ? 1 : 0; }
   const on = U.uUw.value > .5; uwP.visible = rays.visible = ghostB.visible = rider.userData.ghost.visible = on; under = on && NF.sd < 0;
 }
 let under = false;
-const VP = new T.Matrix4();
+const VP = new T.Matrix4(), VP2 = new T.Matrix4(), frus = new T.Frustum(), bx3 = new T.Box3();
 function drawScene(target) {
-  cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uCx.value = Math.round((kindT ? 40 : lerp(rpos.x, cam.position.x, .4)) / .8) * .8; U.uFocus.value.set(rpos.x, 0, rpos.z, 0);
-  waterline(kindT); U.uRes.value.set(target.width, target.height); const v = cam.matrixWorldInverse.clone(); v.elements[12] = v.elements[13] = v.elements[14] = 0; VP.multiplyMatrices(cam.projectionMatrix, v); U.uInv.value.copy(VP).invert(); beam.rotation.y = clock * .55;
-  foam.visible = !under; R.setRenderTarget(target); R.setClearColor(0, 1); R.clear(); R.render(scene, cam);
+  cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uCx.value = Math.round(kindT ? 40 : lerp(rpos.x, cam.position.x, .4)); U.uFocus.value.set(rpos.x, 0, rpos.z, 0);
+  waterline(kindT); if (target === main) U.uRes.value.set(RW, RH); else U.uRes.value.set(target.width, target.height); const v = cam.matrixWorldInverse.clone(); v.elements[12] = v.elements[13] = v.elements[14] = 0; VP.multiplyMatrices(cam.projectionMatrix, v); U.uInv.value.copy(VP).invert(); beam.rotation.y = clock * .55;
+  foam.visible = !under && !FW; if (FW) {        // skip whole waves that are out of the picture, and effects on waves that are not breaking
+    frus.setFromProjectionMatrix(VP2.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const k = WS.scale, P2 = PERk(), cx = cam.position.x;
+    for (let i = 0; i < 4; i++) { const m = fwM[i], z = (i - 1) * P2, c = fw.c[i], see = (z0, z1, y1, x = 6500) => { bx3.min.set(cx - x, -12, z0); bx3.max.set(cx + x, y1, z1); return frus.intersectsBox(bx3); }, on = see(z - (W.FR + 2) * k, z + (W.BK + 2) * k, 42 * k), near = Math.abs(z - cam.position.z) < 520 * k, brk = c.hw > -16;
+      m.water.visible = on; if (m.edge) m.edge.visible = i ? see(z + (W.BK - 2) * k, z + 7200, 34) : see(z - 7200, z - (W.FR - 2) * k, 8);
+      const L = c.m - c.hw - 200, Rr = c.m + c.hw + 200; bx3.min.set(L, -6, z - 92 * k); bx3.max.set(Rr, 62 * k, z + 90 * k); const fx = near && frus.intersectsBox(bx3); if (m.foam) m.foam.visible = !under && fx && brk; if (m.mist) m.mist.visible = fx && c.hw > -48; if (m.spray) m.spray.visible = fx && c.hw > -30; }
+  } R.setRenderTarget(target); R.setClearColor(0, 1); R.clear(); R.render(scene, cam);
 }
 let kindT = false;
 function postTo(target, src, w, h) {
-  const m = mats; m.bright.uniforms.tA.value = src.texture; m.bright.uniforms.uPx.value.set(1.5 / w, 1.5 / h); pass(m.bright, bA);
+  const m = mats; m.bright.uniforms.tA.value = src.texture; { const k = src === main ? 1 : 0, rx = k ? RW / VW : 1, ry = k ? RH / VH : 1; for (const e of [m.bright, m.final]) { e.uniforms.uRS.value.set(rx, ry); e.uniforms.uPx.value.set(1.5 / w, 1.5 / h); } } pass(m.bright, bA);
   const bl = (a, b, dx, dy) => { m.blur.uniforms.tA.value = a.texture; m.blur.uniforms.uDir.value.set(dx / b.width, dy / b.height); pass(m.blur, b); }; bl(bA, bB, 1, 0); bl(bB, bA, 0, 1); bl(bA, bC, 1, 0); bl(bC, bD, 0, 1); bl(bD, bC, 2, 0); bl(bC, bD, 0, 2);
   const f = m.final.uniforms; f.uFlip.value = WS.dir < 0 ? 1 : 0; f.tA.value = src.texture; f.tB.value = bA.texture; f.tC.value = bD.texture; pass(m.final, target);
 }
@@ -447,6 +566,7 @@ function hud(dt) {
   if ((hudT += dt) < .04) return; hudT = 0; shown = lerp(shown, score, .35); if (score - shown < 2) shown = score; $('score').textContent = Math.round(shown).toLocaleString('en-US'); $('mult').textContent = 'x' + combo; $('mbar').firstElementChild.style.width = clamp(comboT / 5, 0, 1) * 100 + '%'; $('spd').textContent = Math.round((P.air ? Math.hypot(P.vel.x, P.vel.y) : P.S) * 3.6); $('hgt').textContent = Math.max(0, Math.round((rpos.y) * 3.281)); $('bal').firstElementChild.style.width = P.bal + '%'; $('bal').classList.toggle('low', P.bal < 35);
   $('route').style.visibility = save.mode ? 'hidden' : ''; $('route').style.scale = $('map').style.scale = WS.dir < 0 ? '-1 1' : '1 1'; $('route').querySelector('i').style.width = prog * 100 + '%'; if (hintEnd && clock > hintEnd) hint('');
   if (mode === 'tow') { const e = $('tow'), u = towT / TOW; e.children[0].style.cssText = `left:${WIN[0] * 100}%;width:${(WIN[1] - WIN[0]) * 100}%`; e.children[1].style.left = u * 100 + '%'; }
+  $('map').style.visibility = FW ? 'hidden' : ''; $('waves').hidden = !FW; if (FW) { $('waves').firstElementChild.textContent = fw.jumped; $('waves').lastChild.textContent = fw.jumped === 1 ? ' wave jumped' : ' waves jumped'; return; }
   // the wall seen from the water: breaking part on the left, open face on the right
   const g = mapC, w = 460, h = 172, sx = s => 130 + s * 3.1; g.clearRect(0, 0, w, h); const yy = (s, f) => { const b = W.bOf(s), am = W.amp(s, 0) / Math.max(.2, 1) * (b > 1 ? lerp(1, .45, sst(1, 1.8, b)) : 1); return h - 14 - f * am * 128; };
   g.beginPath(); g.moveTo(0, h - 14); for (let s = -42; s <= 107; s += 3) g.lineTo(sx(s), yy(s, 1)); g.lineTo(w, h - 14); g.closePath(); const gr = g.createLinearGradient(0, 20, 0, h); gr.addColorStop(0, '#2cc4b3e0'); gr.addColorStop(1, '#06303fd0'); g.fillStyle = gr; g.fill();
@@ -461,30 +581,34 @@ let acc = 0, recA = 0, prevMode = 'ride';
 function update(dt) {
   if (mode === 'paused' || mode === 'photo') return;
   if (mode === 'over' || mode === 'replay') { replayStep(dt); land01 = prog; dropsStep(dt); wet = 0; return; }
-  const want = !calm && mode === 'ride' && (P.tubeT > .4 ? .72 : P.air && P.vel.y < 5 && P.vel.y > -7 && P.apex - P.y0 > 6 ? .55 : 1) || (mode === 'wipe' && !P.under ? .62 : 1); ts += (want - ts) * Math.min(1, dt * 6); const g = dt * ts; acc += g; clock += g; WS.flow += W.FLOW * g; WS.t = clock;
+  const want = !calm && mode === 'ride' && (P.tubeT > .4 ? .72 : P.air && P.vel.y < 5 && P.vel.y > -7 && P.apex - P.y0 > 6 ? (FW ? .72 : .55) : 1) || (mode === 'wipe' && !P.under ? .62 : 1); ts += (want - ts) * Math.min(1, dt * 6); const g = dt * ts; acc += g; clock += g; WS.flow += W.FLOW * g; WS.t = clock;
   if (mode === 'tow') {
     towT += g; const u = towT / TOW; WS.grow = lerp(.5, 1, sst(0, 1, u)); vp = SZ.vp; lead01 = Math.min(1, u); P.S = 17.5; const hw = lerp(-72, -28, u); WS.xc = hw; WS.xl = -hw; P.lead += (inp.x + .12 * Math.sin(clock * 1.3) - P.lead) * Math.min(1, g * 5); P.tr += (P.lead - P.tr) * Math.min(1, g * 4); P.sway += (P.tr * 5.5 - P.sway) * Math.min(1, g * 1.6); P.x = P.sway; P.q = lerp(.142, .236, Math.min(1, u)); P.psi = Math.PI / 2 - P.tr * .32; peak = sst(.3, 1, u); acc = 0; W.frame(P.x, P.q, F); track(g, F); if (inp.jp) { inp.jp = 0; letGo(false); } else if (u >= 1) letGo(true);
   } else if (mode === 'title') titleWave(g);
-  while (acc > 1 / 120) { acc -= 1 / 120; const h = 1 / 120; if (mode === 'ride') { waveStep(h); if (mode === 'ride') physics(h); } else if (mode === 'wipe') { waveStep(h); if (mode === 'wipe') wipePhys(h); } else if (mode === 'title' && P.vis) physics(h); }
-  if (mode === 'ride') { rideT += g; score += g * 14 * combo * (1 + 2 * sst(45, 10, W.sOf(P.x))); comboT -= g; if (comboT <= 0 && combo > 1) { combo--; comboT = 1.4; } stats.top = Math.max(stats.top, P.air ? 0 : P.S); }
+  const nS = mode === 'tow' ? 0 : Math.max(1, Math.ceil(acc * 125 - .05)), h = acc / Math.max(1, nS); acc = 0; for (let iS = 0; iS < nS; iS++) {   // whole steps that end exactly on this frame, so motion never beats against the screen
+    if (mode === 'ride') { if (FW) fwStep(h); else { waveStep(h); if (mode === 'ride') physics(h); } } else if (mode === 'wipe') { waveStep(h); if (mode === 'wipe') wipePhys(h); } else if (mode === 'title' && P.vis) physics(h); }
+  if (mode === 'ride') { rideT += g; score += FW ? g * 5 * combo : g * 14 * combo * (1 + 2 * sst(45, 10, W.sOf(P.x))); comboT -= g; if (comboT <= 0 && combo > 1) { combo--; comboT = 1.4; } stats.top = Math.max(stats.top, P.air ? 0 : P.S); }
   if (mode === 'ride' || mode === 'wipe') { recA += g; while (recA > 1 / 60) { recA -= 1 / 60; rec.push(snap()); if (rec.length > 60 * 120) rec.splice(0, 600); } }
-  if (mode === 'title') land01 = 1; else land01 = prog; wet = Math.max(0, wet - g * .3); shake = Math.max(0, shake - g * 1.6); dunk = Math.max(0, dunk - g * .95); if (mode === 'ride' && !free) slide = Math.min(1, slide + g / 5.5); dropsStep(g);
+  if (mode === 'title') land01 = 1; else land01 = prog; wet = Math.max(0, wet - g * .3); if (whiteOut > 0) { whiteOut = Math.max(0, whiteOut - g * 1.6); white = .9 * whiteOut; } shake = Math.max(0, shake - g * 1.6); dunk = Math.max(0, dunk - g * .95); if (mode === 'ride' && !free) slide = Math.min(1, slide + g / 5.5); dropsStep(g);
 }
 function waveStep(h) {
   WS.grow = Math.min(1, WS.grow + h * .25); peak = Math.min(1, peak + h * .4); const s = W.sOf(P.x), v0 = SZ.vp + Math.min(SZ.up, rideT * SZ.up / 58); lv = v0; let v = lv; if (s > 21) v += Math.min(18, (s - 21) * .5); if (s < 8 && !P.stall) v -= 1.3; if (P.air) v = Math.min(v, lv + 5); else if (Math.cos(P.psi) < .3) v -= 4.5 * (.3 - Math.cos(P.psi)); if (P.tubeT > 0 && s < 2) v = lerp(v, P.S * Math.cos(P.psi) + (s < -12 ? -1.2 : .4), .8); vp = lerp(vp, v, h * 3); { const r = mode === 'ride' ? sst(0, 3.4, rideT) : 1; WS.xc += vp * h * r; WS.xl -= SZ.vp * h * r; }
   if (mode === 'ride') { if (save.mode === 0) { prog = Math.min(1, prog + h / RIDE); if (prog >= 1 && !P.air && P.hop <= 0) { WS.grow = Math.max(.55, WS.grow - h * .5); finish(true); } } else prog = .62 * (1 - Math.exp(-rideT / 60)); }
 }
+let beat = 16.7, debt = 0;
 function frame(now) {
-  requestAnimationFrame(frame); const ms = now - last; last = now; if (ms > 0 && ms < 400) tune(ms); render(clamp(ms / 1000, 0, .05));
+  requestAnimationFrame(frame); const ms = now - last; last = now; if (ms > 0 && ms < 400) tune(ms); if (ms > 100 || ms <= 0) { debt = 0; return render(clamp(ms / 1000, 0, .05)); }
+  // screens refresh on an even beat but the browser reports it with jitter: follow the beat, and pay back any difference slowly
+  beat = lerp(beat, ms, Math.abs(ms - beat) > 4 ? .35 : .08); debt += ms - beat; const pay = clamp(debt, -beat * .06, beat * .06); debt -= pay; render(clamp((beat + pay) / 1000, 0, .05));
 }
 function render(dt, skip) {
-  pads(); demo = mode === 'title'; update(dt); if (!ready) return; const still = mode === 'paused' || mode === 'photo'; kindT = mode === 'title'; uniforms(kindT); if (!still) { pose(dt); skiStep(mode === 'over' || mode === 'replay' ? 0 : dt * ts); placeGulls(); placeMantas(mode === 'over' || mode === 'replay' ? dt : dt * ts); if (!skip) { trailPass(dt * ts); pass(nrmMat, nrmRT); } }
+  pads(); demo = mode === 'title'; update(dt); if (!ready) return; const still = mode === 'paused' || mode === 'photo'; kindT = mode === 'title'; uniforms(kindT); if (!still) { pose(dt); skiStep(mode === 'over' || mode === 'replay' ? 0 : dt * ts); placeGulls(); placeMantas(mode === 'over' || mode === 'replay' ? dt : dt * ts); if (skip !== 1) { trailPass(dt * ts); pass(nrmMat, nrmRT); } }
   const s = W.sOf(P.x); close = kindT ? .25 : sst(60, -10, s);
-  if (kindT) camera(dt, 'title'); else if (mode === 'photo') photoCam(); else if (!still) camera(dt, mode === 'over' || mode === 'replay' ? RC[rp.cam] : mode === 'wipe' ? (P.under ? 7 : camI === 2 ? 2 : 1) : mode === 'tow' ? 0 : KIND[camI]);
+  if (kindT) camera(dt, 'title'); else if (mode === 'photo') photoCam(); else if (!still) camera(dt, mode === 'over' || mode === 'replay' ? RC[rp.cam] : mode === 'wipe' ? (P.under ? 7 : 1) : mode === 'tow' ? 0 : KIND[camI]);
   if (skip) waterline(kindT); if (under) uwT += dt; else { if (uwT > .1 && mode === 'ride') wet = 1; uwT = 0; }
-  const f = mats.final.uniforms; f.uSpeed.value = calm || kindT || mode === 'photo' || camI === 2 && mode !== 'over' ? 0 : clamp((P.S - 13) / 12, 0, 1.4) * (mode === 'over' || mode === 'replay' ? .4 : 1); f.uWet.value = mode === 'photo' || kindT ? 0 : wet; f.uWhite.value = white; f.uSat.value = LIGHTS[save.light].sat * (kindT ? .88 : 1); f.uExp.value = LIGHTS[save.light].exp * (kindT ? .92 : 1) * (mode === 'photo' ? Math.pow(2, +$('pExp').value / 10) : 1);
+  const f = mats.final.uniforms; f.uSpeed.value = calm || kindT || mode === 'photo' ? 0 : clamp((P.S - 13) / 12, 0, 1.4) * (mode === 'over' || mode === 'replay' ? .4 : 1); f.uWet.value = mode === 'photo' || kindT ? 0 : wet; f.uWhite.value = white; f.uSat.value = LIGHTS[save.light].sat * (kindT ? .88 : 1); f.uExp.value = LIGHTS[save.light].exp * (kindT ? .92 : 1) * (mode === 'photo' ? Math.pow(2, +$('pExp').value / 10) : 1);
   if (!skip) { drawScene(main); postTo(null, main, VW, VH); } if (mode === 'ride' || mode === 'tow') hud(dt);
-  const live = still ? 0 : kindT ? .45 : mode === 'over' ? .4 : 1; Sound.update({ under, close, tube: P.tube, speed: P.S, carve: P.air ? 0 : P.carve + .15, wet: P.air || P.hop > 0 ? 0 : 1, live, ski: skiState.on && !still && (mode === 'tow' || mode === 'ride') ? Math.max(0, 1 - skiState.away * .2) : 0 });
+  const live = still ? 0 : kindT ? .45 : mode === 'over' ? .4 : 1; Sound.update({ gale: WT.mist, under, close, tube: P.tube, speed: P.S, carve: P.air ? 0 : P.carve + .15, wet: P.air || P.hop > 0 ? 0 : 1, live, ski: skiState.on && !still && (mode === 'tow' || mode === 'ride') ? Math.max(0, 1 - skiState.away * .2) : 0 });
 }
 
 /* ---------- input ---------- */
@@ -497,6 +621,7 @@ addEventListener('keydown', e => {
   if (menu && (e.code === 'Space' || e.code === 'Enter') && !(document.activeElement instanceof HTMLButtonElement) && ready) { e.preventDefault(); if (e.repeat) return; Sound.start(); if (mode === 'title' || mode === 'over') begin(); else if (mode === 'paused') resume(); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (mode === 'photo') endPhoto(); else if (mode === 'paused') resume(); else pause(); return; }
   if (menu) return; if (k) { e.preventDefault(); if (k === 'j' && !e.repeat) inp.jp = 1; keys[k] = 1; mix(); }
+  else if (e.code === 'Minus' || e.code === 'BracketLeft') setView(save.fov - 4); else if (e.code === 'Equal' || e.code === 'BracketRight') setView(save.fov + 4);
   else if (e.code === 'KeyC' && !e.repeat) nextCam(); else if (e.code === 'KeyV') back = true; else if (e.code === 'KeyR' && !e.repeat) begin(); else if (e.code === 'KeyM' && !e.repeat) snd(); else if (e.code === 'KeyF' && !e.repeat) { pause(); photo(); }
 });
 addEventListener('keyup', e => { const k = K[e.code]; if (k) { keys[k] = 0; mix(); } if (e.code === 'KeyV') back = false; });
@@ -509,27 +634,29 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => { if (drag) { orbit.a += (e.clientX - drag.x) * .006 * WS.dir; orbit.e = clamp(orbit.e + (e.clientY - drag.y) * .005, -.35, 1.35); drag = { x: e.clientX, y: e.clientY }; } if (st.on && e.pointerId === st.id) { const d = e.clientX - st.cx; if (Math.abs(d) > 62) st.cx = e.clientX - Math.sign(d) * 62; st.x = clamp(d / 52, -1, 1); if (Math.abs(st.x) < .12) st.x = 0; $('stick').firstElementChild.style.transform = `translateX(${st.x * 36}px)`; mix(); } });
 const pu = e => { drag = null; if (e.pointerId === st.id) { st.on = false; st.id = -1; st.x = 0; $('stick').style.display = 'none'; mix(); } }; canvas.addEventListener('pointerup', pu); canvas.addEventListener('pointercancel', pu);
-canvas.addEventListener('wheel', e => { if (mode === 'photo') { orbit.d = clamp(orbit.d * (1 + e.deltaY * .001), 3, 60); e.preventDefault(); } }, { passive: false });
+canvas.addEventListener('wheel', e => { if (mode === 'ride' || mode === 'tow') { setView(save.fov + clamp(e.deltaY * .05, -6, 6)); e.preventDefault(); } if (mode === 'photo') { orbit.d = clamp(orbit.d * (1 + e.deltaY * .001), 3, 60); e.preventDefault(); } }, { passive: false });
 function setTouch() { if (!touch) { touch = true; document.documentElement.classList.add('touch'); } } if (matchMedia('(pointer:coarse)').matches) setTouch();
 for (const [id, k] of [['pJump', 'j'], ['pTuck', 'u'], ['pStall', 'd']]) { const b = $(id), up = () => { keys[k] = 0; b.classList.remove('dn'); mix(); }; b.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = 1; if (k === 'j') inp.jp = 1; b.classList.add('dn'); mix(); }); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); }
 function pads() { let p = null; try { p = [...navigator.getGamepads()].find(g => g && g.connected && g.buttons.length > 9); } catch (e) {} if (!p) { if (gp.on) { gp = {}; mix(); } return; } const b = i => p.buttons[i] && p.buttons[i].pressed, n = { on: 1, x: Math.abs(p.axes[0]) > .16 ? p.axes[0] : b(15) ? 1 : b(14) ? -1 : 0, u: b(7) || p.axes[1] < -.6 || b(12), d: b(6) || p.axes[1] > .6 || b(13), j: b(0), s: b(9), y: b(3) }; if (n.j && !gp.j) { if (mode === 'title' || mode === 'over') { Sound.start(); if (ready) begin(); } else inp.jp = 1; } if (n.s && !gp.s) mode === 'paused' ? resume() : pause(); if (n.y && !gp.y) mode === 'replay' ? repAngle() : nextCam(); if (mode === 'replay' && n.j && !gp.j) closeReplay(); gp = n; mix(); }
 
 /* ---------- menus ---------- */
-function pause() { if (mode !== 'ride' && mode !== 'tow') return; prevMode = mode; mode = 'paused'; show('pause'); $('bResume').focus({ preventScroll: true }); }
+function pause() { if (mode !== 'ride' && mode !== 'tow') return; prevMode = mode; mode = 'paused'; $('bEnd').hidden = !FW; show('pause'); $('bResume').focus({ preventScroll: true }); }
 function resume() { mode = prevMode; inp.jp = 0; show('hud'); canvas.focus({ preventScroll: true }); }
-function photo() { mode = 'photo'; orbit.a = .75; orbit.e = .12; orbit.d = 11; show('photo'); } function endPhoto() { mode = 'paused'; show('pause'); camSnap = 1; mode = prevMode; camera(.016, prevMode === 'tow' ? 0 : KIND[camI]); mode = 'paused'; }
+function photo() { mode = 'photo'; orbit.a = .75; orbit.e = .12; orbit.d = 11; show('photo'); } function endPhoto() { mode = 'paused'; $('bEnd').hidden = !FW; show('pause'); camSnap = 1; mode = prevMode; camera(.016, prevMode === 'tow' ? 0 : KIND[camI]); mode = 'paused'; }
 function nextCam() { camI = (camI + 1) % CAMS.length; save.cam = camI; store(); camSnap = 1; hint(CAMS[camI] + ' camera', 1.5); }
 function snd() { save.sound = !Sound.on; Sound.set(save.sound); store(); $('wv').style.display = save.sound ? '' : 'none'; }
-function title() { mode = 'title'; front = true; tl = 4.2; skiState.on = 0; WS.dir = 1; free = 0; resetRider(12, .5); P.vis = 0; setSun(); titleWave(0); SZ = SIZES[save.size]; WS.scale = SZ.k; vp = SZ.vp; white = 0; wet = 0; ts = 1; resetDemo(); bestLine(); show('title'); camSnap = 1; }
+function title() { mode = 'title'; FW = 0; WS.zo = WS.mo = WS.wide = 0; if (ready) showWaves(); front = true; tl = 4.2; skiState.on = 0; WS.dir = 1; free = 0; resetRider(12, .5); P.vis = 0; setSun(); titleWave(0); SZ = SIZES[save.size]; WS.scale = SZ.k; vp = SZ.vp; white = 0; wet = 0; ts = 1; resetDemo(); bestLine(); goLabel(); show('title'); camSnap = 1; }
+const goLabel = () => { $('bGo').textContent = save.mode === 2 ? 'Paddle out' : 'Tow in'; };
 function closeReplay() { mode = 'over'; show('over'); }
 function bestLine() { const b = save.best[save.size + '-' + save.mode]; $('bestL').textContent = 'Best ride, ' + SIZES[save.size].n; $('bestV').textContent = b ? b.toLocaleString('en-US') : 'None yet'; }
 function seg(id, names, key, fn) { const e = $(id); names.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.id = id + i; b.textContent = n; b.setAttribute('aria-pressed', save[key] === i); b.onclick = () => { Sound.start(); Sound.click(); save[key] = i; store(); [...e.children].forEach((c, j) => c.setAttribute('aria-pressed', i === j)); fn(i); bestLine(); }; e.append(b); }); }
-seg('oSize', SIZES.map(s => s.n), 'size', i => { SZ = SIZES[i]; WS.scale = SZ.k; vp = SZ.vp; resetDemo(); }); seg('oLight', LIGHTS.map(l => l.n), 'light', i => bakeSky(i)); seg('oMode', MODES, 'mode', () => {}); seg('oQual', QUAL, 'qual', () => { scale = 1; tuned = 0; resize(); });
+seg('oSize', SIZES.map(s => s.n), 'size', i => { SZ = SIZES[i]; WS.scale = SZ.k; vp = SZ.vp; resetDemo(); }); seg('oWater', WATER.map(w => w.n), 'water', i => setWater(i)); seg('oLight', LIGHTS.map(l => l.n), 'light', i => bakeSky(i)); seg('oMode', MODES, 'mode', i => goLabel()); seg('oQual', QUAL, 'qual', () => { scale = base = 1; warm = 0; resize(); });
 BOARDS.forEach((b, i) => { const e = document.createElement('button'); e.type = 'button'; e.id = 'oBoard' + i; e.setAttribute('aria-label', ['Red and white', 'Yellow and black', 'Teal and white', 'Black and orange'][i] + ' board'); e.style.background = `linear-gradient(120deg,${b[0]} 50%,${b[1]} 50%)`; e.setAttribute('aria-pressed', save.board === i); e.onclick = () => { Sound.start(); Sound.click(); save.board = i; store(); [...$('oBoard').children].forEach((c, j) => c.setAttribute('aria-pressed', i === j)); setBoard(i); }; $('oBoard').append(e); });
-$('keys').innerHTML = [['Pick a side, then carve', 'Left, Right'], ['Tuck for speed', 'Up'], ['Stall into the barrel', 'Down'], ['Jump, or hold to grab', 'Space'], ['Spin in the air', 'Left, Right'], ['Flip in the air', 'Up, Down'], ['Look back', 'V'], ['Camera, and replay angle', 'C'], ['Photo mode', 'F'], ['Restart', 'R'], ['Sound', 'M'], ['Gamepad', 'Stick, A, triggers']].map(k => `<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
+$('keys').innerHTML = [['Pick a side, then carve', 'Left, Right'], ['Tuck for speed', 'Up'], ['Stall into the barrel', 'Down'], ['Jump, or hold to grab', 'Space'], ['Spin in the air', 'Left, Right'], ['Flip in the air', 'Up, Down'], ['Look back', 'V'], ['Chase or first person', 'C'], ['Wider or narrower view', 'Mouse wheel, plus, minus'], ['Replay angle', 'C'], ['Photo mode', 'F'], ['Restart', 'R'], ['Sound', 'M'], ['Gamepad', 'Stick, A, triggers']].map(k => `<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join('');
 const on = (id, f) => $(id).addEventListener('click', () => { Sound.start(); Sound.click(); f(); });
-on('bGo', () => ready && begin()); on('bAgain', begin); on('bMenu', title); on('bQuit', title); on('bRestart', begin); on('bResume', resume); on('bPause', pause); on('bCam', nextCam); on('bSnd', snd); on('bPhoto', photo); on('pDone', endPhoto); on('bWatch', () => { mode = 'replay'; startReplay(true); show('replay'); canvas.focus({ preventScroll: true }); }); on('rAng', repAngle); on('rEnd', closeReplay);
+on('bGo', () => ready && begin()); on('bAgain', begin); on('bMenu', title); on('bQuit', title); on('bRestart', begin); on('bResume', resume); on('bPause', pause); on('bCam', nextCam); on('bSnd', snd); on('bPhoto', photo); on('bEnd', () => { mode = 'ride'; finish(false, 1); }); on('pDone', endPhoto); on('bWatch', () => { mode = 'replay'; startReplay(true); show('replay'); canvas.focus({ preventScroll: true }); }); on('rAng', repAngle); on('rEnd', closeReplay);
 on('bFull', () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else { const p = d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); if (p) p.catch(() => { $('bFull').textContent = 'Full screen is blocked here'; }); else $('bFull').textContent = 'Full screen is blocked here'; } });
+$('fov').oninput = e => setView(+e.target.value, 1); setView(save.fov, 1);
 $('pLens').oninput = e => { lens = +e.target.value; $('pLensV').textContent = lens + ' mm'; };
 let dl = null; (async () => { try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) {} if (dl) $('bSave').hidden = $('pSave').hidden = false; })();
 const saveCanvas = (c, name, b) => c.toBlob(async bl => { const t = b.dataset.t || (b.dataset.t = b.textContent); try { await dl.save({ filename: name, data: bl }); b.textContent = 'Saved'; } catch (e) { b.textContent = 'Not saved'; } setTimeout(() => { b.textContent = t; }, 1800); }, 'image/jpeg', .94);
@@ -542,10 +669,10 @@ let ready = false; const prg = (v, t) => { $('bar').firstElementChild.style.widt
 (async () => {
   try {
     if (!save.sound) { Sound.set(false); $('wv').style.display = 'none'; }
-    prg(.08, 'Shaping the wave'); await tick(); U.uVol.value = buildVolume(); prg(.2); await tick(); buildScene(); prg(.4, 'Building the headland'); await tick(); resize(); title();
-    prg(.45, 'Rolling in the clouds'); await tick(); await bakeSky(save.light, v => prg(.45 + v * .4)); prg(.88, 'Warming up the ski'); await tick(); try { await R.compileAsync(scene, cam); } catch (e) {} pass(nrmMat, nrmRT); uniforms(true); pose(.016); ski.visible = rope.visible = true; camera(0, 'title'); drawScene(main); await tick();
+    prg(.08, 'Shaping the wave'); await tick(); U.uVol.value = buildVolume(); prg(.2); await tick(); setWater(save.water); buildScene(); prg(.4, 'Building the headland'); await tick(); resize(); title();
+    prg(.45, 'Rolling in the clouds'); await tick(); await bakeSky(save.light, v => prg(.45 + v * .4)); prg(.86, 'Lining up the set'); await tick(); buildTrain(); prg(.9, 'Warming up the ski'); await tick(); try { await R.compileAsync(scene, cam); } catch (e) {} pass(nrmMat, nrmRT); uniforms(true); pose(.016); ski.visible = rope.visible = true; camera(0, 'title'); showWaves(1); drawScene(main); showWaves(); drawScene(main); await tick();
     ready = true; prg(1); if (R.info.programs.some(p => p.diagnostics && !p.diagnostics.runnable)) throw new Error('shader'); $('load').classList.remove('on'); if (!testing) requestAnimationFrame(t => { last = t; frame(t); });
   } catch (e) { console.error(e); fail('The graphics setup failed on this device. Updating the browser or graphics driver usually fixes it.'); }
 })();
-window.Nazare = { get tl() { return tl; }, set tl(v) { tl = v; }, get foam() { return foam; }, get mist() { return mist; }, mantaGo, get MA() { return MA; }, NF, U, cam, set dunk(v) { dunk = v; }, get free() { return free; }, get rideT() { return rideT; }, get drops() { return drops; }, get spray() { return spray; }, get water() { return water; }, render, begin, title, letGo, inp, P, WS, get mode() { return mode; }, set cam(v) { camI = v; camSnap = 1; }, get score() { return score; }, get stats() { return stats; }, get prog() { return prog; }, set prog(v) { prog = v; }, light: i => { save.light = i; return bakeSky(i); }, F, get fps() { return fps; }, get rec() { return rec; }, get ready() { return ready; }, finish, wipe, pause, photo, orb(a, e, d) { orbit.a = a; orbit.e = e; orbit.d = d; }, unphoto() { endPhoto(); resume(); } };
+window.Nazare = { view: cam, fw, get FW() { return FW; }, cell, setView, get fwM() { return fwM; }, get tl() { return tl; }, set tl(v) { tl = v; }, get foam() { return foam; }, get mist() { return mist; }, mantaGo, get MA() { return MA; }, NF, U, cam, set dunk(v) { dunk = v; }, get free() { return free; }, get rideT() { return rideT; }, get drops() { return drops; }, get spray() { return spray; }, get water() { return water; }, render, begin, title, letGo, inp, P, WS, get mode() { return mode; }, set cam(v) { camI = v; camSnap = 1; }, get score() { return score; }, get stats() { return stats; }, get prog() { return prog; }, set prog(v) { prog = v; }, light: i => { save.light = i; return bakeSky(i); }, F, get fps() { return fps; }, get rec() { return rec; }, get ready() { return ready; }, finish, wipe, pause, photo, orb(a, e, d) { orbit.a = a; orbit.e = e; orbit.d = d; }, unphoto() { endPhoto(); resume(); } };
 })();

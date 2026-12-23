@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nazaré big wave</title>
-<meta name="claude:search" content="A 3D big wave surfing game set at Praia do Norte, Nazaré, Portugal. You are towed into a wave up to 100 feet tall that breaks both left and right, then carve, launch airs, ride the barrel and outrun the breaking lip toward the lighthouse. Realistic ocean, sunset, storm and moonlight looks, an underwater view inside the wave with manta rays, replays, a photo mode and a magazine cover of your best moment. Similar to an arcade surfing simulator.">
+<meta name="claude:search" content="A 3D big wave surfing game set at Praia do Norte, Nazaré, Portugal. You are towed into a wave up to 100 feet tall that breaks both left and right, then carve, launch airs, ride the barrel and outrun the breaking lip toward the lighthouse. Realistic ocean, sunset, storm and moonlight looks, glassy, windy and storm water, a free world mode with endless waves to jump, an underwater view inside the wave with manta rays, replays, a photo mode and a magazine cover of your best moment. Similar to an arcade surfing simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--glow);outline-o
 #bar{width:min(320px,76vw);height:4px;background:#ffffff26;border-radius:2px;overflow:hidden}#bar i{display:block;height:100%;width:4%;background:var(--glow);transition:width .25s}
 
 #title{display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,#05222f00 26%,#05222f9c 52%,#05222fe0 78%,#05222ff5)}
-#title .in{padding:0 var(--pad) max(22px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:end;max-width:1500px;width:100%;margin-inline:auto}
+#title .in{max-height:100%;overflow-y:auto;scrollbar-width:none;padding:0 var(--pad) max(22px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 40px;align-items:end;max-width:1500px;width:100%;margin-inline:auto}
 #title h1{font-size:clamp(52px,9.5vw,136px);font-weight:700;line-height:.86;margin:0;letter-spacing:-.012em}
 #shr{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));pointer-events:auto;--claude-background:#05222f99;--claude-color:#f5f8f7}#title h1,#title p{text-shadow:0 2px 18px #05222fcc}#title p{margin:12px 0 0;max-width:46ch;font-size:17px}
 .go{background:var(--red);color:#fff;font-size:26px;font-weight:600;min-height:62px;padding:0 34px;border-radius:8px;box-shadow:0 8px 30px #0006}
@@ -44,7 +44,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 .ic{width:44px;padding:0;display:grid;place-items:center;background:#05222f73;border-radius:8px}.ic:hover{background:#05222fc0}.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #route{position:absolute;top:max(26px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(340px,30vw);height:26px}
 #route .ln{position:absolute;left:0;right:26px;top:14px;height:3px;background:#ffffff55;border-radius:2px}#route .ln i{display:block;height:100%;background:#fff;border-radius:2px}
-#route svg{position:absolute;right:0;top:-4px;height:30px;width:20px}
+#waves{position:absolute;top:max(18px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:17px;text-shadow:0 1px 10px #0229}#waves b{font:600 30px/1 "Barlow Condensed";margin-right:3px}.touch #waves{left:auto;right:20px;transform:none;top:72px}#fovL{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:0 0 18px}#fovL input{width:min(320px,60vw)}#route svg{position:absolute;right:0;top:-4px;height:30px;width:20px}
 #hud .bl{position:absolute;left:var(--pad);bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:26px;align-items:end;text-shadow:0 1px 10px #0229}
 #hud .bl small,#hud .bm small{font-size:14px;color:#e3eff0;display:block}
 .bal{width:130px;height:7px;background:#ffffff33;border-radius:4px;overflow:hidden;margin:8px 0 4px}.bal i{display:block;height:100%;background:#fff;width:100%}.bal.low i{background:var(--red)}
@@ -89,7 +89,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 
 <section id="hud" class="layer">
   <div class="tl"><div class="num" id="score">0</div><div id="mult">x1</div><div id="mbar"><i></i></div></div>
-  <div id="route"><div class="ln"><i></i></div><svg viewBox="0 0 20 30"><path fill="#fff" d="M3 29h14l-2-12H5z"/><path fill="#d9301f" d="M5 16h10V9H5zM7 8h6l-3-5z"/></svg></div>
+  <div id="waves" hidden><b>0</b> waves jumped</div><div id="route"><div class="ln"><i></i></div><svg viewBox="0 0 20 30"><path fill="#fff" d="M3 29h14l-2-12H5z"/><path fill="#d9301f" d="M5 16h10V9H5zM7 8h6l-3-5z"/></svg></div>
   <div class="tr">
     <button class="ic" id="bCam" title="Camera (C)" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
     <button class="ic" id="bSnd" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wv" d="M16 9q2 3 0 6M19 6q4 6 0 12"/></svg></button>
@@ -106,10 +106,11 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="title" class="layer">
   <claude-share id="shr"></claude-share>
   <div class="in">
-    <div><h1>Nazaré</h1><p>A rescue ski, a rope and a hundred feet of Atlantic. The peak breaks both ways, so pull left or right and stay ahead of the lip until you reach the lighthouse.</p></div>
+    <div><h1>Nazaré</h1><p>A hundred feet of Atlantic. Tow in and outrun the lip to the lighthouse, or roam the open sea and jump every wave that comes.</p></div>
     <button class="go" id="bGo">Tow in</button>
     <div class="opts">
       <fieldset><legend>Swell</legend><div class="seg" id="oSize"></div></fieldset>
+      <fieldset><legend>Water</legend><div class="seg" id="oWater"></div></fieldset>
       <fieldset><legend>Light</legend><div class="seg" id="oLight"></div></fieldset>
       <fieldset><legend>Ride</legend><div class="seg" id="oMode"></div></fieldset>
       <fieldset><legend>Board</legend><div class="sw" id="oBoard"></div></fieldset>
@@ -133,8 +134,8 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 
 <section id="pause" class="layer"><div class="in">
   <h2>Paused</h2>
-  <div class="keys" id="keys"></div>
-  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
+  <label id="fovL">Field of view <input type="range" id="fov" min="70" max="130" step="1"><span id="fovV"></span></label><div class="keys" id="keys"></div>
+  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
 </div></section>
 
 <section id="photo" class="layer"><div id="frame"></div><div class="bar">

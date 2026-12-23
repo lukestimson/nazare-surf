@@ -1,6 +1,12 @@
 # Nazaré Surf
 
-A big wave surfing game set at Praia do Norte, Nazaré, Portugal. A rescue ski tows you onto a wave up to 100 feet tall that breaks both left and right. Pick a side, stay ahead of the lip and ride to the lighthouse.
+A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 100 feet tall break both left and right.
+
+- **To the lighthouse:** a rescue ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
+- **Endless:** the same wave with no finish line.
+- **Free world:** open sea with endless waves. Ride anywhere, launch off a face, land behind it and jump the next one. A crash costs you a moment, not the session.
+
+Choose the swell, the light, and the water: glassy, windy or storm.
 
 **[Play it here](https://lukestimson.github.io/nazare-surf/)**
 
@@ -23,7 +29,8 @@ Then visit http://localhost:8000.
 | Space | Let go of the rope, jump, hold in the air to grab |
 | Left, Right | Pick a side, carve, spin in the air |
 | Up, Down | Tuck for speed, stall for the barrel, flip in the air |
-| C | Change camera, or change the angle during a replay |
+| C | Chase or first person, or the angle during a replay |
+| Mouse wheel, plus, minus | Wider or narrower field of view |
 | V, F, R, P, M | Look back, photo mode, restart, pause, mute |
 
 Touch controls and gamepads are supported.
