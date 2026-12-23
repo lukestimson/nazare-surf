@@ -1,6 +1,17 @@
 # Nazaré Surf
 
+![Inside the barrel at sunset, looking out toward the lighthouse](docs/barrel.jpg)
+
 A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 100 feet tall break both left and right.
+
+**[Play it here](https://lukestimson.github.io/nazare-surf/)**
+
+| | |
+|---|---|
+| ![First person, deep in the barrel](docs/first-person.jpg) | ![The fort, the crowd and a breaking wave](docs/headland.jpg) |
+| ![Hydrofoil at sunset](docs/hydrofoil.jpg) | ![The Misprint comic look](docs/misprint.jpg) |
+
+Your first rides, on the surfboard and on the foil, come with a short lesson that waits for you at each step.
 
 - **Lighthouse:** a rescue ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
 - **Endless:** the same wave with no finish line.
@@ -16,8 +27,6 @@ Choose the swell, the light, and the water: glassy, windy or storm.
 - **Misprint:** an original comic universe whose colour plates never line up. You ride as Overprint, a masked surfer in a mint visor and a striped scarf. Waves and sky glitch, paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
 
 Misprint works with every ride, swell, light and water setting. It contains flashing frames. They are switched off when your system asks for reduced motion.
-
-**[Play it here](https://lukestimson.github.io/nazare-surf/)**
 
 It runs in the browser with WebGL 2. There is no build step.
 
@@ -60,7 +69,7 @@ On the hydrofoil:
 | Up, Down | Raise or lower the board, flip in the air |
 | Hold Space | Propeller, or a flat spin in the air with Left or Right |
 
-The pause screen has a balance assist switch and an option to reverse Up and Down.
+The pause screen has volume, field of view, a balance assist switch for the foil and an option to reverse its Up and Down.
 
 Touch controls and gamepads are supported.
 
