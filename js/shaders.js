@@ -178,7 +178,7 @@ void main(){
     cov+=(1.-smoothstep(0.,46.,dl))*(.30+.38*sw)*(1.-smoothstep(-70.,-45.,vP.z-uZo)); }
   float thr=1.02-cov, F=smoothstep(thr,thr+.30,lace); F=max(F,smoothstep(.55,1.,whit)); F=max(F,smoothstep(.80,1.35,tr)*.55); F=max(F,smoothstep(.72,1.05,vI.y));
   F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near); { float old=(1.-sat(vI.y*2.+tr*1.5+whit))*(1.-smoothstep(.15,.45,steep)); F*=mix(1.,.20+.80*smoothstep(.40,.60,l2*.55+l3*.30+l1*.15),old*mix(.5,1.,near)); } F=max(F,fil*.62);      // old foam on the flats has thinned to lace
-  float lipIn=smoothstep(.385,.43,vQ)*(1.-smoothstep(.56,.62,vQ))*smoothstep(.50,.58,vB)*(1.-smoothstep(1.02,1.12,vB));      // the ceiling of the barrel: thin water, white streaks running with it, solid white only where it falls
+  float lipIn=smoothstep(.315,.375,vQ)*(1.-smoothstep(.56,.62,vQ))*smoothstep(.44,.53,vB)*(1.-smoothstep(1.02,1.12,vB));      // the ceiling of the barrel: thin water, white streaks running with it, solid white only where it falls
   { float tp=1.-smoothstep(0.,.034,abs(vQ-.42)); if(tp>.01&&vB>.54&&vB<1.04){ float rg=texture2D(uFoam,vec2(c.x/5.7,c.y/23.)+.2).g*.55+texture2D(uFoam,vec2(c.x/1.3,c.y/7.)+.6).g*.45; if(tp>.20+rg*1.35) discard; } }      // the edge of the lip is torn, not cut
   if(lipIn>.002){ float sk1=texture2D(uFoam,vec2(c.x/4.6,c.y/61.)).g, sk2=texture2D(uFoam,vec2(c.x/12.,c.y/130.)+.4).b, sk3=texture2D(uFoam,vec2(c.x/1.7,c.y/17.)+.7).g, eg=1.-smoothstep(.415,.475,vQ), th=.60-.30*eg-.07*(uFoamy-1.); F=mix(F,smoothstep(th,th+.26,sk1*.52+sk2*.42+sk3*.16*near)*(.72+.28*eg),lipIn); }
 
@@ -531,7 +531,7 @@ void main(){
     life=1.9+r2*2.; float t=fract(uTime/life+r); float age=t*life; float s0=mix(-20.,-62.,pow(r3,1.5)); float x=xo+sd*(s0-uVp*age);
     float s=sOf(x); vec3 L=surfP(x,.60+.2*r4); float pw=.55+.45*r4;
     P=vec3(x,1.5*r2,-mix(18.,34.,r4)*uScale+uZo); P+=vec3((r2-.35)*9.*age,(19.*pw*uScale)*age-4.6*age*age,-(r4*9.-2.)*age);
-    P.y=max(P.y,-1.); size=mix(.35,2.6,pow(t,.7))*(.4+.9*r3); al=.50*uPeak*smoothstep(.86,.98,bOf(s))*smoothstep(0.,.07,t)*pow(1.-t,1.25);
+    P.y=max(P.y,-1.); size=mix(.35,2.6,pow(t,.7))*(.4+.9*r3); al=.60*uPeak*smoothstep(.86,.98,bOf(s))*smoothstep(0.,.07,t)*pow(1.-t,1.25);
     if(r2>.62){ s0=mix(8.,-24.,r3); x=xo+sd*(s0-uVp*age); float tt=min(t*1.6,1.); P=surfP(x,.415); P+=vec3((r4-.5)*3.*age,-1.6*age*age+(r4-.3)*3.*age,(r4-.45)*7.*age); size=mix(.4,3.0,tt)*(.4+r4); al=.20*uPeak*smoothstep(.45,.6,bOf(sOf(x)))*smoothstep(0.,.1,t)*(1.-tt); }
   } else {                                      /* boiling edge of the avalanche */
     life=2.6+r2*2.4; float t=fract(uTime/life+r); float age=t*life; float s0=mix(-34.,-250.,r3); float x=xo+sd*(s0-uVp*age);
@@ -624,6 +624,8 @@ void main(){
     vec3 ql=q+vec3(L2.x*uDir,L2.y,-L2.z)*2.6*k; float nl=puff(ql)+fine*.05; float rel=sat(.60+(n-.13*fine-nl)*2.3);
     float ls=0.; for(int j=1;j<=3;j++){ float r=float(j*j)*2.1*k; vec3 lp=p+uSun*r; vec4 g=ft((uZo-lp.z)/k,b); ls+=smoothstep(-1.5*k,2.5*k,g.r*am+g.a*k*.35-lp.y); }
     float sh=exp(-ls*1.15), ao=exp(-max(de-.4*k,0.)*.55/k)*mix(.62,1.,smoothstep(.28,.60,n))*mix(.72,1.,sat(p.y/(9.*k)));
+    float cur=smoothstep(3.5,9.,(h-p.y)/k)*(1.-smoothstep(1.12,1.42,b)); if(cur>.01){      // the falling curtain: strands of water dropping, with dark gaps between them
+      float lo=px<.05?0.:px<.14?1.:2.; float w1c=textureLod(uFoam,vec2(X/7.3+p.z*.03,(p.y+uTime*15.)/41.),lo).g, w2c=textureLod(uFoam,vec2(X/2.3-p.z*.05,(p.y+uTime*16.)/17.)+.3,lo).g, w=w1c*.62+w2c*.38; ao=mix(ao,mix(.22,1.,smoothstep(.30,.60,w*.72+n*.34)),cur); rel=mix(rel,sat(rel*.55+w*1.25-.28),cur); sh=mix(sh,max(sh,.30*smoothstep(.40,.65,w)),cur); }
     float fw=pow(sat(dot(rd,uSun)),4.);
     vec3 c=vec3(.90,.925,.94)*(uAmb*(.52+.66*rel)*mix(.55,1.,ao)+uSunCol*(sh*(.07+.21*rel)+.030+.16*fw*sh)*mix(.66,1.,ao)); c=mix(c,c*vec3(.70,.90,.93)+uScat*uAmb*.10,(1.-ao)*.7);
     if(T>.98) far=t; C+=T*a*c; T*=1.-a; t+=st; if(T<.03) break;
