@@ -2,6 +2,8 @@
 
 A big wave surfing game set at Praia do Norte, Nazaré, Portugal. A rescue ski tows you onto a wave up to 100 feet tall that breaks both left and right. Pick a side, stay ahead of the lip and ride to the lighthouse.
 
+**[Play it here](https://lukestimson.github.io/nazare-surf/)**
+
 It runs in the browser with WebGL 2. There is no build step.
 
 ## Run it
