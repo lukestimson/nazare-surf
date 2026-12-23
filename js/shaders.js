@@ -164,10 +164,10 @@ void main(){
   float cov=band*(1.-.45*smoothstep(.1,1.4,vB))+vI.y;
   { float lw=smoothstep(.20,.30,vQ)*(1.-smoothstep(.43,.50,vQ))*smoothstep(.44,.74,vB); if(lw>.001){ float st1=texture2D(uFoam,vec2(c.x/6.3,c.y/47.)).g, st2=texture2D(uFoam,vec2(c.x/21.,c.y/90.)+.3).b, tip=smoothstep(.31,.42,vQ);   // the lip feathers, then goes white in falling streaks
     cov+=lw*(.10+.95*smoothstep(.35,.75,st1*.55+st2*.5+tip*.30-.08+.20*smoothstep(.75,1.,vB))); } }
-  if(steep>.12){ vec2 lc=vec2(c.x+c.y*.22+wp.x*1.2,c.y); float ln1=texture2D(uFoam,lc/vec2(30.,260.)).r, ln2=texture2D(uFoam,lc/vec2(13.,150.)+.37).r, pat=smoothstep(.38,.66,texture2D(uFoam,c/vec2(88.,230.)+.1).b);   // long thin lines of foam drawn up the wall
+  if(steep>.12){ vec2 lc=vec2(c.x+c.y*.22+wp.x*1.2,c.y); float ln1=texture2D(uFoam,lc/vec2(30.,260.)).r, ln2=texture2D(uFoam,lc/vec2(13.,150.)+.37).r, pat=smoothstep(.38,.66,low2);   // long thin lines of foam drawn up the wall
     cov+=smoothstep(.12,.45,steep)*(1.-vI.w)*(smoothstep(.50,.85,ln1)*.31+smoothstep(.55,.9,ln2)*.24)*mix(.30,1.,pat)*mix(.55,1.,mid)*uFoamy; }
-  float fil=0.; if(steep>.08&&uFoamy>.01&&D<420.){ vec2 lc=vec2(c.x+c.y*.20+wp.x*1.6+wp.y*.5,c.y+wp.y); float n1=texture2D(uFoam,lc/vec2(47.,390.)+.13).b, n2=texture2D(uFoam,lc/vec2(21.,230.)+.57).b, w1=max(fwidth(n1),.003), w2=max(fwidth(n2),.003);   // threads: where a slow field crosses its middle, so they wander, fork and rejoin like the real ones
-    float t1=1.-smoothstep(.0,1.,abs(n1-.5)/(w1*1.1+.010)), t2=1.-smoothstep(.0,1.,abs(n2-.47)/(w2*1.1+.008)); fil=max(t1*min(1.,.016/w1),t2*.7*min(1.,.013/w2))*smoothstep(.08,.30,steep)*(1.-vI.w)*smoothstep(.34,.62,lace+.10*band)*min(uFoamy,1.4); }
+  float fil=0., fm=smoothstep(.34,.62,lace+.10*band)*min(uFoamy,1.4)*(1.-vI.w); if(steep>.08&&fm>.04&&D<420.){ vec2 lc=vec2(c.x+c.y*.20+wp.x*1.6+wp.y*.5,c.y+wp.y); float n1=texture2D(uFoam,lc/vec2(47.,390.)+.13).b, n2=texture2D(uFoam,lc/vec2(21.,230.)+.57).b, w1=max(fwidth(n1),.003), w2=max(fwidth(n2),.003);   // threads: where a slow field crosses its middle, so they wander, fork and rejoin like the real ones
+    float t1=1.-smoothstep(.0,1.,abs(n1-.5)/(w1*1.1+.010)), t2=1.-smoothstep(.0,1.,abs(n2-.47)/(w2*1.1+.008)); fil=max(t1*min(1.,.016/w1),t2*.7*min(1.,.013/w2))*smoothstep(.08,.30,steep)*fm; }
   cov+=uLace*(1.-smoothstep(.12,.4,steep))*step(.86,vQ)*(.08+.27*smoothstep(.36,.70,low)+.10*smoothstep(.4,.7,low2))*min(uFoamy,1.12);
   if(uFoamy>1.2){ float bl=texture2D(uFoam,vec2(c.x/7.,c.y/90.)).r*.6+texture2D(uFoam,vec2(c.x/19.,c.y/170.)+.4).b*.5; cov+=.34*smoothstep(.42,.75,bl)*near; }   // foam torn into streaks by the gale
   float edge=1.-smoothstep(-40.,-6.,vS); cov+=edge*.35*(1.-smoothstep(-46.,-8.,vP.z-uZo));
