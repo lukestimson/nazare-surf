@@ -85,6 +85,8 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 #book{background:#05222ff2;overflow-y:auto;z-index:4}#book.on{pointer-events:auto}#book .in{max-width:1080px;margin:auto;padding:max(28px,5vh) var(--pad)}#book h2{font-size:52px;line-height:1;margin:0 0 6px}#book p{margin:0 0 18px;font-size:17px}
 #bookL{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 34px}#bookL li{padding:11px 0;border-top:1px solid #ffffff2b;color:#b9cfd2}#bookL b{display:block;font-size:18px;font-weight:600}#bookL span{font-size:15px;line-height:1.35;display:block}#bookL li.ok{color:#fff}#bookL li.ok b{color:var(--glow)}
 .mis #book{background:#160b3af5}.mis #bookL li.ok b,.mis #bBook b,.mis #bBookP b{color:#ffe23d}
+#fg{display:none}.foil #fg{display:block;position:absolute;right:max(34px,env(safe-area-inset-right,0px));top:50%;width:12px;height:150px;margin-top:-75px;background:#05222f80;border-radius:6px;box-shadow:0 0 0 1px #ffffff40}#fg u{position:absolute;left:0;right:0;bottom:24%;height:44%;background:#46e0c855;border-radius:4px}#fg i{position:absolute;left:-9px;right:-9px;height:6px;margin-bottom:-3px;background:#fff;border-radius:3px;box-shadow:0 1px 6px #0228}#fg span{position:absolute;right:22px;font-size:13px;color:#e3eff0;text-shadow:0 1px 8px #022a;top:-6px}#fg span+span{top:auto;bottom:-6px}#fg.hi i,#fg.lo i{background:#ff8a6a}#fg.air i{background:#ffe27a}
+.foil #hint{bottom:4%}.touch.foil #hint{bottom:34px;left:20px;transform:none;max-width:min(230px,58vw);font-size:15px;text-align:left}.fo{display:none}.foil .fo{display:inline-block}.foil #pStall,.foil #pTuck{display:none}.touch.foil #fg{right:22px;top:36%;height:110px;margin-top:-55px}
 #fx,#cap{display:none}.mis #fx{display:block;position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .wd{position:absolute;width:clamp(150px,19vw,290px);height:clamp(104px,13vw,200px);margin:-6vw 0 0 -9vw;display:grid;place-items:center;transform:rotate(var(--r));animation:wd .95s steps(11) both}.wd.big{width:clamp(200px,28vw,440px);height:clamp(140px,19vw,300px);margin:-9vw 0 0 -14vw}
 .wd i{position:absolute;inset:0;background:var(--i)}.wd i.in{inset:7px;background:radial-gradient(circle,var(--i) 24%,transparent 26%) 0 0/9px 9px,var(--b);background-blend-mode:soft-light}
@@ -118,7 +120,8 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
   <div id="pop" aria-live="polite"></div>
   <div id="tow"><s></s><i></i></div>
   <div id="hint"></div>
-  <div class="bl"><div><div class="num" id="spd">0</div><small>km/h</small></div><div><div class="num" id="hgt">0</div><small>ft of wave below you</small></div><div><div class="bal" id="bal"><i></i></div><small>Balance</small></div></div>
+  <div class="bl"><div><div class="num" id="spd">0</div><small>km/h</small></div><div><div class="num" id="hgt">0</div><small>ft of wave below you</small></div><div><div class="bal" id="bal"><i></i></div><small id="balL">Balance</small></div></div>
+  <div id="fg" aria-hidden="true"><u></u><i id="fgI"></i><span>Out</span><span>Down</span></div>
   <canvas id="map" width="460" height="172" aria-label="Your position on the wave"></canvas>
   <div id="pad"><div id="stick"><i></i></div><button id="pStall">Stall</button><button id="pTuck">Tuck</button><button id="pJump">Jump</button></div>
 </section>
@@ -128,7 +131,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="title" class="layer">
   <claude-share id="shr"></claude-share>
   <div class="in">
-    <div><h1 id="ttl">Nazaré</h1><p id="sub">A hundred feet of Atlantic. Tow in and outrun the lip to the lighthouse, or roam the open sea and jump every wave that comes.</p></div>
+    <div><h1 id="ttl">Nazaré</h1><p id="sub">A hundred feet of Atlantic. Outrun the lip to the lighthouse, jump every wave on the open sea, or fly above it all on a foil.</p></div>
     <button class="go" id="bGo">Tow in</button>
     <div class="opts">
       <fieldset><legend>Swell</legend><div class="seg" id="oSize"></div></fieldset>
@@ -159,7 +162,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="pause" class="layer"><div class="in">
   <h2>Paused</h2>
   <label id="fovL">Field of view <input type="range" id="fov" min="70" max="130" step="1"><span id="fovV"></span></label><div class="keys" id="keys"></div>
-  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bBookP">Secrets <b id="bookP">0 of 12</b></button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
+  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bHelp" class="fo"></button><button id="bInv" class="fo"></button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bBookP">Secrets <b id="bookP">0 of 12</b></button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
 </div></section>
 
 <section id="book" class="layer"><div class="in">

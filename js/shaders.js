@@ -142,11 +142,11 @@ void main(){
   /* glass stays glass until something breaks it: fresh foam, the churned water behind the break, or a board */
   vec2 fd=abs(vec2(vP.x-uFocus.x,vP.z-uFocus.z)); float nearT=1.-smoothstep(uTrailSize*.36,uTrailSize*.48,max(fd.x,fd.y)); vec2 trk=nearT>0.?texture2D(uTrail,c/uTrailSize).rg*nearT:vec2(0.);
   float rip=1.; if(uRip<.9){ float hurt=max(max(vI.w,smoothstep(.10,.45,vI.y)),max(smoothstep(.04,.55,trk.g),1.-smoothstep(-34.,2.,vS))); rip=mix(uRip,1.,hurt); } else rip=uRip;
-  vec2 sl=s1*.30*mix(.6,1.,mid)+s2*.26*mix(.45,1.,near)*mid+s3*.17*near+s4*.10*exp(-D/60.);
+  float tiny=mix(1.,.45,smoothstep(.10,.45,steep)); vec2 sl=s1*.30*mix(.6,1.,mid)+s2*.26*mix(.45,1.,near)*mid+(s3*.17*near+s4*.10*exp(-D/60.))*tiny;
   if(steep>.05) sl+=texture2D(uNrm,c/vec2(131.,190.)+.21).xy*.30*smoothstep(.05,.5,steep);
   sl*=mix(.78,1.35,smoothstep(.35,.7,low))*rip;   // gusts roughen the surface in patches
   sl.y*=mix(1.,.62,steep);                      // water drawn up the face stretches the ripples
-  vec3 N=normalize(Ng-vTx*sl.x-vTa*sl.y);
+  vec3 N=normalize(Ng-vTx*sl.x-vTa*sl.y); float jit=length(fwidth(N));      // where neighbouring pixels disagree about the slope, mirror a blurrier sky
   float nv=dot(N,V); if(!under){ float k=.20, w=.5*(nv+sqrt(nv*nv+k*k)); N=normalize(N+V*(w-nv)); nv=max(dot(N,V),.001); }   // ripples facing away are hidden by the ones in front
 
   /* foam: old lace on the face, fresh foam on the lip, avalanche behind it */
@@ -162,6 +162,8 @@ void main(){
     cov+=lw*(.10+.95*smoothstep(.35,.75,st1*.55+st2*.5+tip*.30-.08+.20*smoothstep(.75,1.,vB))); } }
   if(steep>.12){ vec2 lc=vec2(c.x+c.y*.22+wp.x*1.2,c.y); float ln1=texture2D(uFoam,lc/vec2(30.,260.)).r, ln2=texture2D(uFoam,lc/vec2(13.,150.)+.37).r, pat=smoothstep(.38,.66,texture2D(uFoam,c/vec2(88.,230.)+.1).b);   // long thin lines of foam drawn up the wall
     cov+=smoothstep(.12,.45,steep)*(1.-vI.w)*(smoothstep(.50,.85,ln1)*.31+smoothstep(.55,.9,ln2)*.24)*mix(.30,1.,pat)*mix(.55,1.,mid)*uFoamy; }
+  float fil=0.; if(steep>.08&&uFoamy>.01&&D<420.){ vec2 lc=vec2(c.x+c.y*.20+wp.x*1.6+wp.y*.5,c.y+wp.y); float n1=texture2D(uFoam,lc/vec2(47.,390.)+.13).b, n2=texture2D(uFoam,lc/vec2(21.,230.)+.57).b, w1=max(fwidth(n1),.003), w2=max(fwidth(n2),.003);   // threads: where a slow field crosses its middle, so they wander, fork and rejoin like the real ones
+    float t1=1.-smoothstep(.0,1.,abs(n1-.5)/(w1*1.1+.010)), t2=1.-smoothstep(.0,1.,abs(n2-.47)/(w2*1.1+.008)); fil=max(t1*min(1.,.016/w1),t2*.7*min(1.,.013/w2))*smoothstep(.08,.30,steep)*(1.-vI.w)*smoothstep(.34,.62,lace+.10*band)*min(uFoamy,1.4); }
   cov+=uLace*(1.-smoothstep(.12,.4,steep))*step(.86,vQ)*(.08+.27*smoothstep(.36,.70,low)+.10*smoothstep(.4,.7,low2))*min(uFoamy,1.12);
   if(uFoamy>1.2){ float bl=texture2D(uFoam,vec2(c.x/7.,c.y/90.)).r*.6+texture2D(uFoam,vec2(c.x/19.,c.y/170.)+.4).b*.5; cov+=.34*smoothstep(.42,.75,bl)*near; }   // foam torn into streaks by the gale
   float edge=1.-smoothstep(-40.,-6.,vS); cov+=edge*.35*(1.-smoothstep(-46.,-8.,vP.z-uZo));
@@ -171,7 +173,7 @@ void main(){
   { vec2 lr=vP.xz-uLand; float rr=max(-lr.y,0.); vec2 ld=vec2(abs(lr.x)-(26.+.30*rr),lr.y-14.); float dl=length(max(ld,0.))+min(max(ld.x,ld.y),0.); float sw=.5+.5*sin(uTime*.55-dl*.10+low*9.);   // surf around the headland
     cov+=(1.-smoothstep(0.,46.,dl))*(.30+.38*sw)*(1.-smoothstep(-70.,-45.,vP.z-uZo)); }
   float thr=1.02-cov, F=smoothstep(thr,thr+.30,lace); F=max(F,smoothstep(.55,1.,whit)); F=max(F,smoothstep(.80,1.35,tr)*.55); F=max(F,smoothstep(.72,1.05,vI.y));
-  F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near);
+  F*=mix(.55,1.,sat(vI.y*1.4+tr+whit+.35))*mix(.75,1.,near); F=max(F,fil*.62);
 
   if(uCm>.5){
     float Dn=length(uCam-vP), nl=dot(Ng,normalize(vec3(uSun.x,.9,uSun.z*.4-.35)));
@@ -201,21 +203,21 @@ void main(){
   /* water body */
   float lz=vP.z-uZo, open=1.; if(uSun.z>.001&&lz<-1.) open=smoothstep(-2.5,2.5,vP.y-uSun.y*lz/uSun.z-vCr+1.); float aoSky=vI.z;   // the crest height comes with the mesh, not from working the wave out again at every pixel
   { vec3 r=uRider.xyz-vP; float t=dot(r,uSun); vec3 o=r-uSun*t; float sw=exp(-max(t,0.)*.05); open*=1.-uRider.w*step(0.,t)*sw*(1.-smoothstep(.25,1.05,length(o*vec3(.8,1.,1.)))); }
-  float fres=.02+.98*pow(1.-sat(nv),5.); fres*=mix(.62,.88,near);
+  float fres=.02+.98*pow(1.-sat(nv),5.); fres*=mix(.62,.88,near)*(1.-.42*sat(jit*2.2-.12));
   vec3 R=reflect(-V,N); float Ry=R.y; R.y=sqrt(R.y*R.y+.0064);
-  float ro=1.; if(R.z>.001&&lz<-1.){ float t=min(-lz/R.z,400.), w=3.+t*.42; ro=mix(1.,smoothstep(-w,w,vP.y+max(Ry,.02)*t-vCr+1.),smoothstep(0.,.45,R.z)*smoothstep(-1.,-7.,lz)); }
-  float lod=mix(3.6,.8,near)*mix(.30,1.,min(rip,1.));
+  float ro=1.; if(R.z>.001&&lz<-1.){ float t=min(-lz/R.z,400.), w=7.+t*.75; ro=mix(1.,smoothstep(-w,w,vP.y+max(Ry,.02)*t-vCr+1.),smoothstep(-.1,.55,R.z)*smoothstep(-1.,-9.,lz)); }
+  float lod=(mix(3.6,.8,near)+1.6*smoothstep(.12,.5,steep)+min(3.2,jit*7.))*mix(.30,1.,min(rip,1.)); vec3 wall=uDeep*(uAmb*2.2+uSunCol*.06)+uScat*(uAmb*(.24+.18*vH)+uSunCol*.014);      // the colour of the wave itself, which is what a steep face mostly mirrors
   float lit=max(dot(uAmb,vec3(.333)),0.);
-  vec3 bodyC=uDeep*(uAmb*1.2+uSunCol*.05*open);
+  vec3 bodyC=uDeep*(uAmb*2.0+uSunCol*(.028+.05*open));
   vec3 L=uSun; float back=pow(sat(dot(-V,normalize(L-N*.35))),3.);
   float thin=vI.x; if(thin>.015&&steep>.1){ float rib=texture2D(uFoam,vec2(c.x/46.,c.y/260.)+.6).b*.65+texture2D(uFoam,vec2(c.x/13.,c.y/120.)).g*.4; thin*=mix(1.,mix(.25,1.25,smoothstep(.30,.72,rib)),smoothstep(.1,.5,steep)); }   // thick and thin columns of water
   float up=sat(vH);
-  vec3 scat=uScat*( uAmb*(.085+.20*up*up*up)+uSunCol*(.004+.050*sat(dot(N,L))*open) );
+  vec3 scat=uScat*( uAmb*(.215+.22*up*up)+uSunCol*(.0095+.050*sat(dot(N,L))*open) );
   scat+=uScat*uSunCol*thin*(.085+.62*back)*mix(.45,1.,smoothstep(.0,.25,L.y+.12));
   float halo=smoothstep(thr-.30,thr+.06,lace)*(1.-F)*near; scat+=uScat*halo*(uAmb*.16+uSunCol*(.008+.018*open));   // air under the foam lights the water around it
   scat+=uScat*uAmb*thin*.55; scat+=uScat*uSunCol*(1.-aoSky)*.030*smoothstep(.0,.8,up);
-  vec3 refl=.86*mix(uDeep*uAmb*1.6+uScat*uAmb*.18,env(R,lod),ro)*mix(.55,1.,aoSky);
-  vec3 col=mix((bodyC+scat)*mix(.45,1.,aoSky),refl,fres);
+  vec3 refl=.86*mix(wall,env(R,lod),ro)*mix(.62,1.,aoSky);
+  vec3 col=mix((bodyC+scat)*mix(.55,1.,aoSky),refl,fres);
   /* sun glitter */
   vec3 Hh=normalize(V+L); float nh=max(dot(N,Hh),0.), rough=mix(.24,.10,near), a2=rough*rough*rough*rough;
   float dd=nh*nh*(a2-1.)+1.; float ggx=a2/(PI*dd*dd);

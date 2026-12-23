@@ -159,6 +159,20 @@ const Models = (() => {
     const me = new T.Mesh(merge([g, fin(-.72, 0, 1), fin(-.60, .13, .9), fin(-.60, -.13, .9), strap(.36), strap(-.42)]), mk({ gloss: .8 })); me.frustumCulled = false; return me;
   }
 
+  /* ---- foil board: a short deck on a mast, with a wing, a tail and a propeller pod ---- */
+  function foil(c1, c2, c3) {
+    const NL = 36, NW = 16, P = [], C = [], I = [], a = col(c1), b = col(c2), d = col(c3), len = 1.44, cb = '#15181c', sg = v => Math.sign(v) || 1;
+    for (let i = 0; i <= NL; i++) { const t = i / NL, x = (t - .47) * len, w = .275 * Math.pow(Math.sin(Math.PI * Math.min(.985, Math.max(.10, t * .90 + .085))), .42) * (t > .97 ? .55 : 1), th = .052 * (1 - .55 * Math.pow(t, 4)), rk = .10 * Math.pow(Math.max(0, t - .62) / .38, 2);
+      for (let k = 0; k < NW; k++) { const an = k / NW * 2 * Math.PI, cz = Math.cos(an), sy = Math.sin(an); P.push(x, .012 + rk + sg(sy) * Math.pow(Math.abs(sy), .55) * th, sg(cz) * Math.pow(Math.abs(cz), .55) * w * (sy < -.3 ? .84 : 1)); let c = sy > .2 ? a : b; if (sy > .2 && t < .72 && Math.abs(cz) < .8) c = [.022, .024, .028]; if (t > .76 && t < .82) c = d; C.push(...c); } }
+    for (let i = 0; i < NL; i++) for (let k = 0; k < NW; k++) { const p = i * NW + k, q = i * NW + (k + 1) % NW; I.push(p, p + NW, q, q, p + NW, q + NW); } for (const [o, f] of [[0, 1], [NL * NW, 0]]) for (let k = 1; k < NW - 1; k++) f ? I.push(o, o + k, o + k + 1) : I.push(o, o + k + 1, o + k);
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    // a wing: swept, tapered, its tips drooping, with a real section
+    const wing = (span, root, tip, sweep, droop, x0, y0, tk, c) => { const NS = 30, NC = 12, P = [], C = [], I = [], cc = col(c), ac = col(c2); for (let i = 0; i <= NS; i++) { const s = i / NS * 2 - 1, u = Math.abs(s), ch = Wave.lerp(root, tip, Math.pow(u, 1.5)) * (u > .96 ? .7 : 1), le = x0 + root * .5 - sweep * u * u; for (let k = 0; k < NC; k++) { const h = k / NC * 2, top = h < 1, f = top ? h : 2 - h, y = tk * ch * (top ? 1.25 : -.55) * 2.6 * Math.sqrt(Math.max(0, f)) * (1 - f); P.push(le - f * ch, y0 - droop * u * u + y, s * span / 2); C.push(...(u > .80 ? ac : cc)); } } for (let i = 0; i < NS; i++) for (let k = 0; k < NC; k++) { const p = i * NC + k, q = i * NC + (k + 1) % NC; I.push(p, q, p + NC, q, q + NC, p + NC); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+    const cyl = (r1, r2, h, c, x, y, z, rz = 0, s = 12) => at(paint(new T.CylinderGeometry(r1, r2, h, s), c), x, y, z, 0, 0, rz), mast = at(paint(new T.CylinderGeometry(.062, .056, 1.10, 14), cb), -.13, -.58, 0, 0, 0, 0, [1, 1, .14]);
+    const strap = x => at(paint(new T.TorusGeometry(.085, .015, 6, 16, Math.PI), '#17191c'), x, .068, 0, 0, Math.PI / 2 - .2, 0), blade = r => at(paint(new T.BoxGeometry(.012, .20, .034), c3), -.335, -.88, 0, r, .5, 0);
+    const me = new T.Mesh(merge([g, mast, at(paint(new T.BoxGeometry(.20, .02, .10), cb), -.13, -.055, 0), cyl(.017, .013, .78, cb, -.10, -1.13, 0, Math.PI / 2), at(paint(new T.SphereGeometry(1, 14, 10), cb), .30, -1.13, 0, 0, 0, 0, [.07, .021, .021]), wing(1.06, .165, .050, .085, .055, .16, -1.13, .085, cb), wing(.44, .072, .040, .030, -.012, -.46, -1.125, .075, cb), at(paint(new T.SphereGeometry(1, 16, 12), cb), -.20, -.88, 0, 0, 0, 0, [.15, .044, .044]), blade(0), blade(2.094), blade(4.189), strap(.34), strap(-.40)]), mk({ gloss: .8 })); me.frustumCulled = false; return me;
+  }
+
   /* ---- rescue ski ---- */
   function jetski() {
     const g = new T.Group(), NL = 30, NW = 18, P = [], C = [], I = [], wh = col('#eef1f0'), rd = col('#d3261f'), bk = col('#15181b');
@@ -228,5 +242,5 @@ const Models = (() => {
     const L2 = w.clone().scale(-1, 1, 1), b = at(paint(new T.SphereGeometry(1, 8, 6), '#f4f5f4'), 0, 0, 0, 0, 0, 0, [.09, .08, .32]);
     const g = new T.Group(); for (let i = 0; i < count; i++) { const q = new T.Group(), mt = mk({ gloss: 0 }); mt.side = T.DoubleSide; const l = new T.Mesh(w, mt), r = new T.Mesh(L2, mt); q.add(l, r, new T.Mesh(b, mt)); q.userData = { l, r, p: hash(i, 21) * 6.28, r0: 14 + hash(i, 22) * 26, h: 16 + hash(i, 23) * 24, s: .35 + hash(i, 24) * .3 }; g.add(q); } return g;
   }
-  return { setMaterial, manta, rider, poseRider, board, jetski, headland, gulls, landH, FORT, col, paint, merge, at };
+  return { setMaterial, manta, rider, poseRider, board, foil, jetski, headland, gulls, landH, FORT, col, paint, merge, at };
 })();

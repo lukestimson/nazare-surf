@@ -2,9 +2,10 @@
 
 A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 100 feet tall break both left and right.
 
-- **To the lighthouse:** a rescue ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
+- **Lighthouse:** a rescue ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
 - **Endless:** the same wave with no finish line.
 - **Free world:** open sea with endless waves. Ride anywhere, launch off a face, land behind it and jump the next one. A crash costs you a moment, not the session.
+- **Hydrofoil:** a motor assisted foil board, simulated from the forces on its wing, mast and hull. Lean to carve, raise and lower the board on its mast, breach the wing to fly, and flip or roll in any direction.
 
 Choose the swell, the light, and the water: glassy, windy or storm.
 
@@ -43,6 +44,16 @@ Then visit http://localhost:8000.
 | C | Chase or first person, or the angle during a replay |
 | Mouse wheel, plus, minus | Wider or narrower field of view |
 | V, F, R, P, M | Look back, photo mode, restart, pause, mute |
+
+On the hydrofoil:
+
+| Input | Action |
+|---|---|
+| Left, Right | Lean into a carve, roll in the air |
+| Up, Down | Raise or lower the board, flip in the air |
+| Hold Space | Propeller, or a flat spin in the air with Left or Right |
+
+The pause screen has a balance assist switch and an option to reverse Up and Down.
 
 Touch controls and gamepads are supported.
 
