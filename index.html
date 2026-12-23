@@ -81,6 +81,10 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 @media(max-width:820px){#title{background:linear-gradient(180deg,#05222f00 18%,#05222fc2 40%,#05222fe8 64%,#05222ff5)}#title .in{grid-template-columns:minmax(0,1fr)}.go{justify-self:start}.opts{gap:10px 20px}.best{margin-left:0;text-align:left}#over .in{grid-template-columns:minmax(0,1fr)}#over{background:#05222fc4}#cover{display:block;width:150px;grid-row:1}#title p{font-size:16px;margin-top:8px}#map{width:160px;height:60px}html:not(.touch) #route{top:76px;width:44vw}}
 @media(max-width:480px){#title .opts fieldset:last-of-type{display:none}#title legend{margin-bottom:2px}.seg button{padding:0 10px;font-size:15px}.go{width:100%}#hud .bl{gap:14px}}
 @media(max-height:480px){#title h1{font-size:54px}#title p{display:none}.go{min-height:48px}.opts{padding-top:8px;gap:6px 18px}#over .in{grid-template-columns:minmax(0,1fr) auto;align-items:start}#cover{width:150px;grid-row:auto}.touch #hint{bottom:24px}.touch #hud .bl{top:112px;gap:4px}#hud .num{font-size:34px}#pad button{width:66px;height:66px}#pJump{width:78px!important;height:78px!important;bottom:20px}#pStall{bottom:108px}#pTuck{right:110px}#title .in{grid-template-columns:minmax(0,1fr) auto;gap:8px 20px}legend{display:none}}
+#ttl{pointer-events:auto;cursor:default;user-select:none;-webkit-user-select:none}#bBook b,#bBookP b{font-weight:600;color:var(--glow);margin-left:5px}
+#book{background:#05222ff2;overflow-y:auto;z-index:4}#book.on{pointer-events:auto}#book .in{max-width:1080px;margin:auto;padding:max(28px,5vh) var(--pad)}#book h2{font-size:52px;line-height:1;margin:0 0 6px}#book p{margin:0 0 18px;font-size:17px}
+#bookL{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 34px}#bookL li{padding:11px 0;border-top:1px solid #ffffff2b;color:#b9cfd2}#bookL b{display:block;font-size:18px;font-weight:600}#bookL span{font-size:15px;line-height:1.35;display:block}#bookL li.ok{color:#fff}#bookL li.ok b{color:var(--glow)}
+.mis #book{background:#160b3af5}.mis #bookL li.ok b,.mis #bBook b,.mis #bBookP b{color:#ffe23d}
 #fx,#cap{display:none}.mis #fx{display:block;position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .wd{position:absolute;width:clamp(150px,19vw,290px);height:clamp(104px,13vw,200px);margin:-6vw 0 0 -9vw;display:grid;place-items:center;transform:rotate(var(--r));animation:wd .95s steps(11) both}.wd.big{width:clamp(200px,28vw,440px);height:clamp(140px,19vw,300px);margin:-9vw 0 0 -14vw}
 .wd i{position:absolute;inset:0;background:var(--i)}.wd i.in{inset:7px;background:radial-gradient(circle,var(--i) 24%,transparent 26%) 0 0/9px 9px,var(--b);background-blend-mode:soft-light}
@@ -133,6 +137,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
       <fieldset><legend>Light</legend><div class="seg" id="oLight"></div></fieldset>
       <fieldset><legend>Ride</legend><div class="seg" id="oMode"></div></fieldset>
       <fieldset><legend>Board</legend><div class="sw" id="oBoard"></div></fieldset>
+      <fieldset><legend>Logbook</legend><div class="seg"><button type="button" id="bBook">Secrets <b id="bookN">0 of 12</b></button></div></fieldset>
       <fieldset><legend>Picture</legend><div class="seg" id="oQual"></div></fieldset>
       <div class="best"><span id="bestL">Best ride</span><b id="bestV">None yet</b></div>
     </div>
@@ -154,7 +159,12 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <section id="pause" class="layer"><div class="in">
   <h2>Paused</h2>
   <label id="fovL">Field of view <input type="range" id="fov" min="70" max="130" step="1"><span id="fovV"></span></label><div class="keys" id="keys"></div>
-  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
+  <div class="row"><button class="go" id="bResume">Keep riding</button><button id="bPhoto">Photo mode</button><button id="bRestart">Restart</button><button id="bEnd" hidden>Finish session</button><button id="bBookP">Secrets <b id="bookP">0 of 12</b></button><button id="bQuit">Change swell</button><button id="bFull">Full screen</button></div>
+</div></section>
+
+<section id="book" class="layer"><div class="in">
+  <h2>Secrets</h2><p>Twelve things are hiding out here. Six of them earn a gold board.</p><ul id="bookL"></ul>
+  <div class="row"><button class="go" id="bBookX">Close</button></div>
 </div></section>
 
 <section id="photo" class="layer"><div id="frame"></div><div class="bar">

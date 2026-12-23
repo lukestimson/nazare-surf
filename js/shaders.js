@@ -349,7 +349,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vC=color*uTint; vX=vec2(1.
 #endif
  vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`;
   const solidF = common + wave + `
-varying vec3 vP,vN,vC,vL; varying vec2 vX; uniform vec3 uScatS; uniform float uGloss, uRock, uEmit, uWet, uGhost, uVar, uEcho;
+varying vec3 vP,vN,vC,vL; varying vec2 vX; uniform vec3 uScatS; uniform float uGloss, uRock, uEmit, uWet, uGhost, uVar, uEcho, uBrk;
 /* Overprint's suit: ultramarine, a cream shell, one wide mint visor, and a wave of orange that wraps the body off register */
 vec3 suit(vec3 q,float pt,float vr){ float ax=abs(q.x); vec3 blue=vec3(.006,.115,.085), cream=vec3(1.,.90,.72), org=vec3(1.,.20,.035), mint=vec3(.12,.95,.62), ink=vec3(.012,.006,.045); vec3 c=blue;
   float wv=q.y-1.02-.16*sin(q.x*7.+q.z*5.+.6), bandA=step(abs(wv),.052), bandB=step(abs(wv+.095),.018), leg=step(q.y,.98)*step(abs(fract((q.y+q.x*.5+q.z*.6)*2.1)-.5),.085), arm=step(1.,q.y)*step(.30,ax)*step(abs(fract((ax+q.z*.5)*5.2)-.5),.13);
@@ -360,6 +360,13 @@ vec3 suit(vec3 q,float pt,float vr){ float ax=abs(q.x); vec3 blue=vec3(.006,.115
   else { c=org; c=mix(c,cream,step(q.y,.032)); }
   if(vr>.5&&vr<1.5){ vec3 g=abs(fract(q*17.)-.5); float ln=step(.44,max(g.x,max(g.y,g.z))); c=mix(vec3(.02,.10,.55),vec3(.85,.95,1.),max(ln,step(.35,dot(c,vec3(.4)))*.0)); }        // blueprint
   else if(vr>1.5&&vr<2.5){ float l=dot(c,vec3(.35,.45,.2)); c=mix(ink,cream,dotz(sat(l*1.6+.1),150.,.5)); c=mix(c,org,step(.5,bandA)); }                                              // newsprint
+  else if(vr>3.5&&vr<4.5){                       // Grain: a woodcut. the lines follow the grain of the block
+    float n=texture2D(uFoam,vec2(q.x*.8+q.z*.5,q.y*.35)).g, w=sin((q.y*1.1+q.z*.35+n*.16)*(pt>1.5&&pt<4.?230.:150.)); vec3 pap=vec3(.93,.74,.46), wd=vec3(.13,.030,.012), rs=vec3(.55,.075,.02); c=mix(wd,pt>.5&&pt<1.5?rs*1.5:pt>3.5?wd*2.5:pap,step(-.15+.55*step(q.y,.98)*step(pt,.5),w)); if(pt>1.5&&pt<3.5&&q.y>1.5){ c=mix(c,rs,step(abs(q.y-1.70),.018)*step(0.,q.z)); } }
+  else if(vr>4.5&&vr<5.5){                       // Pane: leaded glass
+    vec2 u=vec2(q.x*1.0+q.z*.8,q.y)*(pt>1.5&&pt<4.?17.:8.5), i=floor(u); float d1=9.,d2=9.,id=0.; for(int a=-1;a<2;a++) for(int b=-1;b<2;b++){ vec2 o=i+vec2(float(a),float(b)); vec2 p=o+vec2(hs(o),hs(o+7.7))-u; float d=dot(p,p); if(d<d1){ d2=d1; d1=d; id=hs(o+3.1); } else if(d<d2) d2=d; }
+    vec3 gl=id<.2?vec3(.85,.02,.12):id<.4?vec3(1.,.48,.02):id<.6?vec3(.0,.42,.36):id<.8?vec3(.10,.09,.72):vec3(.75,.06,.50); c=mix(ink,gl*(.75+.5*hs(vec2(id,2.)))+.01,smoothstep(.10,.16,sqrt(d2)-sqrt(d1))); }
+  else if(vr>5.5){                               // Stitch: crosses on linen
+    float k=pt>1.5&&pt<4.?62.:40.; vec2 u=vec2(q.x+q.z*.6,q.y)*k, f=abs(fract(u)-.5), i=floor(u); float x=step(abs(f.x-f.y),.17)*step(max(f.x,f.y),.46); float r=mod(i.y,14.), zz=abs(mod(i.x,8.)-4.); vec3 th=r<1.?vec3(.62,.02,.05):abs(r-3.-zz*.75)<1.?vec3(.04,.12,.50):r>11.?vec3(.95,.50,.04):vec3(.62,.02,.05); vec3 ln=vec3(.90,.80,.64); float on=(r<1.||r>11.||abs(r-3.-zz*.75)<1.)?1.:0.; if(pt>.5&&pt<1.5) on=1.-on; c=mix(ln*(.80+.14*step(.25,f.x)),th,max(x,.35)*on); if(pt>3.5) c=mix(vec3(.04,.12,.50),ln,x); }
   else if(vr>2.5){ c=vec3(c.g,c.b,c.r)*1.3+vec3(.05,0.,.1); }                                                                                                                       // wrong plates
   return c; }
 void main(){
@@ -420,7 +427,8 @@ void main(){
     if(uGhost>.5&&(uGhost>1.5?false:!uw)) discard;
     vec3 L=normalize(vec3(uSun.x,max(uSun.y,.35),uSun.z)); float dl=dot(N,L), hem=.5+.5*N.y, D=length(uCam-vP), lv=.34+.42*dl*mix(.55,1.,sh)+.26*hem, id=.05; vec3 K=C;
 #ifdef SKIN
-    ao=mix(.6,1.,vX.x); K=suit(vL,vX.y,uVar); lv=lv*ao+.10; id=.42+vX.y*.03;
+    if(uBrk>.01){ float bk=hs(vec2(floor(vL.y*26.),floor(uSt*12.))); if(bk<uBrk*1.05) discard; }
+    ao=mix(.6,1.,vX.x); K=suit(vL,vX.y,uVar); if(uVar>4.5&&uVar<5.5) lv=clamp(lv+.30,.6,.90); lv=lv*ao+.10; id=.42+vX.y*.03;
     if(uEcho>-.5){ vec3 e=pal(uEcho); float t=dotz(.62,120.,.6); if(t<.5) discard; gl_FragColor=vec4(fogMix(e,vP,uCam),.4+inkD(D)); return; }   // the prints you leave hanging behind you
 #else
 #ifdef MANTA
@@ -432,7 +440,7 @@ void main(){
     else { K=mix(C*1.5+.02,C,step(.5,uGloss)); id=.30; }
 #endif
 #endif
-    lv+=(dotz(.5,150.,.7)-.5)*.10; float st=lv>.74?1.:lv>.47?.72:lv>.30?.40:.16; vec3 q=mix(uP[0],K,st); if(lv>1.0) q=mix(q,uP[5],.40); float rim=pow(1.-sat(dot(N,V)),3.); q=mix(q,uP[3],step(.58,rim)*step(.35,hem)*.75);
+    lv+=(dotz(.5,150.,.7)-.5)*.10; float st=lv>.74?1.:lv>.47?.72:lv>.30?.40:.16; vec3 q=mix(uP[0],K,st); if(lv>1.0) q=mix(q,uP[5],uVar>3.5?.15:.40); float rim=pow(1.-sat(dot(N,V)),3.); q=mix(q,uP[3],step(.58,rim)*step(.35,hem)*.75);
     if(uw) q=mix(q,mix(uP[2],uP[3],.4),.18); q+=vC*uEmit; float al=uGhost>.5?.9:1.; if(uGhost>1.5) al=uw?0.:.0; gl_FragColor=vec4(fogMix(q,vP,uCam)*al,uGhost>.5?al:id+inkD(D)); return;
   }
   if(uw){                                        // submerged: soft blue light from above, rippling caustics
@@ -573,8 +581,9 @@ void main(){
     if(t>75.*k||p.y<-3.*k) break;
     if(gap>0.||f.g<.01){ t+=max(.55*k,gap*.55); continue; }
     /* the front tumbles down toward the trough, the back is left behind by the wave, and new billows keep boiling up */
-    { float TT=2.62*clamp((b-.42)/.58,0.,1.); if(b<1.02&&p.y<(27.5+1.4*TT-4.9*TT*TT)*am){ t+=.8*k; continue; } }   // below the falling edge
-    if(h-p.y>mix(4.6*k,400.,smoothstep(.955,1.01,b))){ t+=.8*k; continue; }   // under the falling lip there is air
+    float bq=b; if(b>.93&&b<1.45) bq=b-.20*smoothstep(1.,21.,p.y/am)-(textureLod(uFoam,vec2(p.y*.040-uTime*.10,p.z*.035+p.x*uDir*.02),1.5).g-.45)*.42;      // the barrel fills from the trough up, with a torn edge
+    { float TT=2.62*clamp((b-.42)/.58,0.,1.); if(bq<1.02&&p.y<(27.5+1.4*TT-4.9*TT*TT)*am){ t+=.8*k; continue; } }   // below the falling edge
+    if(h-p.y>mix(4.6*k,400.,smoothstep(.955,1.01,bq))){ t+=.8*k; continue; }   // under the falling lip there is air
     float X=p.x*uDir, dep=h-p.y, fr=smoothstep(-6.,6.,dd), lz=uZo-p.z; vec3 qa=vec3(X,(p.y+uTime*7.5)*.40,lz*.8-uTime*2.6), qb=vec3(X+40.,p.y-uTime*.8,lz+uTime*8.5);
     float n=fr>.99?puff(qa):fr<.01?puff(qb):mix(puff(qb),puff(qa),fr); vec3 q=fr>.5?qa:qb; float fine=textureLod(uVol,q/3.3+.6,0.).r; n+=fine*.13; if(px<.12){ float cl=1.-px/.12; n+=((textureLod(uVol,q/1.45,0.).g-.45)*.13+(textureLod(uVol,q/.47,0.).g-.45)*.07)*cl; }
     float de=h+A*(n*2.6-1.15)-p.y; float hole=smoothstep(1.-f.g,1.-f.g+.22,n+.12);

@@ -88,10 +88,10 @@ const Models = (() => {
   const v3 = a => new V3(...a), REST = (() => { const r = [], z = new V3(0, 0, 1), y = new V3(0, 1, 0), set = (i, o, d, f) => { r[i] = frameM(new T.Matrix4(), v3(o), d, f).invert(); }; set(0, [0, .975, 0], y, z); set(1, [0, 1.20, 0], y, z); set(2, [0, 1.57, 0], y, z);
     for (const [s, o, q] of [[1, 3, 9], [-1, 6, 12]]) { const f = a => [a[0] * s, a[1], a[2]], d = (a, b) => v3(f(b)).sub(v3(f(a))); set(o, f(SH), d(SH, EL), z); set(o + 1, f(EL), d(EL, WR), z); set(o + 2, f(WR), v3(f(AD)), z); set(q, f(HP), d(HP, KN), z); set(q + 1, f(KN), d(KN, AN), z); set(q + 2, f(AN), y, z); } return r; })();
   function rider(o) {
-    const g = new T.Group(), bones = Array.from({ length: 15 }, () => new T.Matrix4()), extra = { uBones: { value: bones }, uAcc: { value: new V3(...col(o.accent || '#d8322a')) }, uVar: { value: 0 }, uEcho: { value: o.echo ?? -1 } }, geo = bodyGeo();
+    const g = new T.Group(), bones = Array.from({ length: 15 }, () => new T.Matrix4()), extra = { uBones: { value: bones }, uAcc: { value: new V3(...col(o.accent || '#d8322a')) }, uVar: { value: 0 }, uEcho: { value: o.echo ?? -1 }, uBrk: { value: 0 } }, geo = bodyGeo();
     const me = new T.Mesh(geo, mk({ gloss: .3, defines: { SKIN: 1 }, extra })); me.frustumCulled = false; g.add(me);
     if (o.ghost) { const gh = new T.Mesh(geo, mk({ gloss: .3, defines: { SKIN: 1, GHOST: 1 }, extra, ghost: 1 })); gh.frustumCulled = false; gh.renderOrder = 6; g.add(gh); g.userData.ghost = gh; }
-    const hand = new T.Object3D(), head = new T.Object3D(); g.add(hand, head); g.userData.m = { hdF: hand, head }; g.userData.bones = bones; g.userData.uVar = extra.uVar; return g;
+    const hand = new T.Object3D(), head = new T.Object3D(); g.add(hand, head); g.userData.m = { hdF: hand, head }; g.userData.bones = bones; g.userData.uVar = extra.uVar; g.userData.uBrk = extra.uBrk; return g;
   }
   const _d = new V3(), _b = new V3(), _c = new V3(), _m = new T.Matrix4(), n = () => new V3();
   function ik(root, target, l1, l2, pole, mid, end, out) {

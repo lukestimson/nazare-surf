@@ -11,13 +11,17 @@ Choose the swell, the light, and the water: glassy, windy or storm.
 ## Two looks
 
 - **Real:** the Atlantic, as close to a photograph as the browser allows.
-- **Misprint:** an original comic universe whose colour plates never line up. You ride as Overprint, a masked surfer in a mint visor and a striped scarf. Waves and sky glitch, paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride.
+- **Misprint:** an original comic universe whose colour plates never line up. You ride as Overprint, a masked surfer in a mint visor and a striped scarf. Waves and sky glitch, paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
 
 Misprint works with every ride, swell, light and water setting. It contains flashing frames. They are switched off when your system asks for reduced motion.
 
 **[Play it here](https://lukestimson.github.io/nazare-surf/)**
 
 It runs in the browser with WebGL 2. There is no build step.
+
+## Secrets
+
+Twelve things are hidden across the rides. The logbook on the title and pause screens keeps count and gives a hint for each one. Six of them earn a gold board.
 
 ## Run it
 
