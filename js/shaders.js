@@ -292,7 +292,9 @@ vec3 printSky(vec3 d){
   return c;
 }
 vec3 riftSea(vec3 d){ vec3 f=uRift, x=normalize(cross(vec3(0.,1.,0.),f)), y=cross(f,x); float w=dot(d,f); if(w<.05) return mix(uP[0],uP[1],dotz(sat(d.y*.7+.5),60.,.4)); vec2 p=vec2(dot(d,x),dot(d,y))/w*1.05; float r=length(p); vec3 c=slip(p,uSt*1.25); float dk=smoothstep(.55,1.5,r); return mix(c,mix(uP[0],uP[2],dotz(sat(d.y*.8+.4),60.,.4)),step(.5,dk+.5*(dotz(dk,60.,.9)-.5))); }
-void main(){ vec3 d=normalize(vD); if(uCm>.5){ gl_FragColor=vec4(lensUnder(d)>.5?riftSea(d):printSky(d),1.25); return; } if(lensUnder(d)>.5){ gl_FragColor=vec4(uwLight(d),1.); return; } d=normalize(vec3(d.x,max(d.y,.0006),d.z)); float c=dot(d,uSun); vec3 s=textureLod(uEnv,envUv(d),0.).rgb+uSunCol*(smoothstep(.99982,.99992,c)*7.+.5*pow(max(c,0.),1800.))*(1.-uCloud*.92); gl_FragColor=vec4(s,1.); }`;
+void main(){ vec3 d=normalize(vD); if(uCm>.5){ gl_FragColor=vec4(lensUnder(d)>.5?riftSea(d):printSky(d),1.25); return; } if(lensUnder(d)>.5){ gl_FragColor=vec4(uwLight(d),1.); return; } d=normalize(vec3(d.x,max(d.y,.0006),d.z)); float c=dot(d,uSun);
+  // the painted sky is only so sharp: crinkle the cloud edges with fine noise and lift their contrast
+  vec2 sp=d.xz/(d.y+.16); vec3 w1=texture2D(uFoam,sp*.62).rgb-.47, w2=texture2D(uFoam,sp*2.3+.3).rgb-.47; vec3 dd=normalize(d+(vec3(w1.g,w1.b*.7,w1.r)*.0085+vec3(w2.g,w2.b*.7,w2.r)*.0040)*smoothstep(.01,.14,d.y)); dd.y=max(dd.y,.0006); vec3 s0=textureLod(uEnv,envUv(dd),0.).rgb, sb=textureLod(uEnv,envUv(dd),3.2).rgb; vec3 s=max(s0+(s0-sb)*.38*smoothstep(.0,.10,d.y),s0*.6)+uSunCol*(smoothstep(.99982,.99992,c)*7.+.5*pow(max(c,0.),1800.))*(1.-uCloud*.92); gl_FragColor=vec4(s,1.); }`;
   const envF = common + clouds + `varying vec2 vUv; void main(){ float p=(vUv.x-.5)*2.*PI,e=vUv.y*vUv.y*PI*.5; vec3 d=vec3(cos(e)*cos(p),max(sin(e),.0004),cos(e)*sin(p)); gl_FragColor=vec4(min(skyFull(d),vec3(14.)),1.); }`;
   const quadV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`;
 
@@ -441,7 +443,7 @@ void main(){
     float lum=dot(C,vec3(.3,.55,.15)), red=smoothstep(.12,.30,C.r-max(C.g,C.b)*1.35);
     if(uRock>.5){ float veg=smoothstep(.0,.03,C.g-C.r*.86); K=mix(mix(uP[2],uP[4],.55),uP[3],veg); lv+=(texture2D(uFoam,vL.xy/23.).g-.5)*.5+(texture2D(uFoam,vL.xz/31.).b-.5)*.3; float hat=step(.5,fract((vP.x+vP.y*1.6)*.33+texture2D(uFoam,vL.xz/40.).b)); lv-=hat*.10; id=.10; }
     else if(uRock>.2){ K=mix(mix(uP[5],uP[3],.25),uP[4]*vec3(1.1,.75,.7),red); K=mix(K,uP[1],step(lum,.045)*(1.-red)); id=.16; }
-    else { K=mix(C*1.5+.02,C,step(.5,uGloss)); id=.30; }
+    else { K=mix(C*1.5+.02,C*1.15+.01,step(.5,uGloss)); id=.30; lv=max(lv+.14,.50); }
 #endif
 #endif
     lv+=(dotz(.5,150.,.7)-.5)*.10; float st=lv>.74?1.:lv>.47?.72:lv>.30?.40:.16; vec3 q=mix(uP[0],K,st); if(lv>1.0) q=mix(q,uP[5],uVar>3.5?.15:.40); float rim=pow(1.-sat(dot(N,V)),3.); q=mix(q,uP[3],step(.58,rim)*step(.35,hem)*.75);
@@ -542,7 +544,7 @@ void main(){ float d=length(vUv); if(d>1.) discard; if(uCm>.5){ float k=fract(vS
   /* board and ski spray, simulated on the CPU */
   const dropV = common + wave + `attribute vec4 ip; attribute vec2 ia; attribute vec3 iv; uniform vec4 uRider; varying vec2 vUv; varying vec4 vC; varying float vR,vSd;
 void main(){ vec4 v=viewMatrix*vec4(ip.xyz,1.); float a=ia.y*6.28,cs=cos(a),sn=sin(a); if(ip.w<.10){ vec4 v2=viewMatrix*vec4(ip.xyz-iv*.012,1.); vec2 e=v.xy/max(-v.z,.1)-v2.xy/max(-v2.z,.1), n=length(e)>1e-5?normalize(e):vec2(1.,0.); vec3 md=mix(v.xyz,v2.xyz,.5); v.xyz=md; v.xy+=n*position.x*(ip.w+length(v2.xyz-md))+vec2(-n.y,n.x)*position.y*ip.w*.5; } else v.xy+=mat2(cs,sn,-sn,cs)*position.xy*ip.w; float al=ia.x*smoothstep(.6,3.,-v.z); if(al<.004) v.z=10.;
-  float ph=pow(max(dot(normalize(ip.xyz-uCam),uSun),0.),4.); if(uCm>.5&&ip.w>.10){ vec3 cr=uRider.xyz-uCam; float ln=length(cr), pr=dot(ip.xyz-uCam,cr/ln); float side=length(ip.xyz-uCam-cr/ln*pr); al*=1.-step(pr,ln+1.2)*step(side,1.5+ip.w*1.1); } vC=vec4(vec3(.9,.94,.96)*(uAmb*.92+uSunCol*(.13+.6*ph)*mix(.25,1.,openTo(ip.xyz,uSun))),al); vUv=position.xy; vSd=ia.y; vR=ip.w<.10?-1.:0.; float dz=(viewMatrix*vec4(ip.xyz,1.)).z; gl_Position=projectionMatrix*v; if(al>=.004){ vec4 pc=projectionMatrix*vec4(0.,0.,min(dz+ip.w*(uCm>.5?-.6:1.1),-.5),1.); gl_Position.z=pc.z/pc.w*gl_Position.w; } }`;
+  float ph=pow(max(dot(normalize(ip.xyz-uCam),uSun),0.),4.); if(uCm>.5&&ip.w>.10){ vec3 cr=uRider.xyz-uCam; float ln=length(cr), pr=dot(ip.xyz-uCam,cr/ln); float side=length(ip.xyz-uCam-cr/ln*pr); al*=1.-step(pr,ln+1.2)*step(side,1.5+ip.w*1.1); } vC=vec4(vec3(.9,.94,.96)*(uAmb*.92+uSunCol*(.13+.6*ph)*mix(.012,1.,openTo(ip.xyz,uSun))),al); vUv=position.xy; vSd=ia.y; vR=ip.w<.10?-1.:0.; float dz=(viewMatrix*vec4(ip.xyz,1.)).z; gl_Position=projectionMatrix*v; if(al>=.004){ vec4 pc=projectionMatrix*vec4(0.,0.,min(dz+ip.w*(uCm>.5?-.6:1.1),-.5),1.); gl_Position.z=pc.z/pc.w*gl_Position.w; } }`;
 
   /* foam memory: board tracks stay painted on moving water */
   const trailV = `attribute vec4 st; varying float vA; varying vec2 vUv; uniform float uTrailSize; void main(){ vUv=position.xy; vA=st.w; vec2 c=fract(st.xy/uTrailSize)*2.-1.; gl_Position=vec4(c+position.xy*st.z/uTrailSize*2.,0.,1.); }`;
@@ -617,7 +619,7 @@ void main(){ float l=lay.x, sd=lay.y, s0=mix(-120.,190.,position.x), x=(sd>0.?uX
   vec3 v=vec3((n1*5.+n2*3.)*t, up*t*(1.+n1*.9)-mix(1.7,1.25,l)*t*t+n2*t*3.4, bk*t*(1.+n1*.35)+.5*t*t); P+=v; P.y-=.55*(1.-smoothstep(0.,.06,position.y));
   vec3 tan=normalize(vec3(0.,up*(1.+n1*.9)-2.9*t,bk+t)); vec3 nn=normalize(cross(vec3(1.,0.,0.),tan)), rd=P-uCam; float D=length(rd); rd/=max(D,.01); float face=abs(dot(nn,rd)), Xg=X+v.x*-.6*uDir+l*57.;
   float gust=smoothstep(.30,.68,textureLod(uFoam,vec2(Xg/230.,tau*.052),2.).b*.65+textureLod(uFoam,vec2(Xg/74.,tau*.11),2.).g*.5);
-  vG=gust*smoothstep(.02,.30,face)*smoothstep(10.,60.,D)*mix(1.18,.70,l)*uMistK; float m=max(dot(rd,uSun),0.); vL3=vec3(.90,.94,.96)*(uAmb*.88+uSunCol*(.17+.10*pow(m,3.)+.45*pow(m,14.))*mix(.35,1.,openTo(P,uSun)));
+  vG=gust*smoothstep(.02,.30,face)*smoothstep(10.,60.,D)*mix(1.18,.70,l)*uMistK; float m=max(dot(rd,uSun),0.); vL3=vec3(.90,.94,.96)*(uAmb*.88+uSunCol*(.17+.10*pow(m,3.)+.45*pow(m,14.))*mix(.16,1.,openTo(P,uSun)));
   if(em*vG<.01){ gl_Position=vec4(2.,2.,2.,1.); vA=vec4(0.); vP=P; vL2=l; return; }
   vA=vec4(X+v.x*-.6*uDir,tau,position.y,em); vP=P; vL2=l; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
   const mistF = common + wave + `varying vec4 vA; varying vec3 vP, vL3; varying float vL2, vG;

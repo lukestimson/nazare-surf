@@ -109,8 +109,8 @@ const Models = (() => {
     if (p.sit) { J.hip.set(-.12, .92, 0); J.sp.copy(U).addScaledVector(Fx, .22).normalize(); J.s2.copy(U).addScaledVector(Fx, .55).normalize(); J.S1.copy(Fz).multiplyScalar(-1); J.S2.copy(J.S1); }
     else {
       J.hip.set(-.03, .12, 0).addScaledVector(U, .86 - .43 * c).addScaledVector(Fz, -.06 - .20 * c + tn * .11).addScaledVector(Fx, -.07 + p.tuck * .06 - p.stall * .10 + n1 * .008);
-      J.sp.copy(U).addScaledVector(Fz, .30 + .40 * c + tn * .16).addScaledVector(Fx, .10 + .24 * p.tuck - .14 * p.stall).normalize();
-      J.s2.copy(U).addScaledVector(Fz, .30 + .62 * c + tn * .20).addScaledVector(Fx, .26 + .44 * p.tuck - .10 * p.stall + n2 * .02).normalize();
+      J.sp.copy(U).addScaledVector(Fz, .30 + .40 * c + tn * (tn > 0 ? -.12 : .16)).addScaledVector(Fx, .10 + .24 * p.tuck - .14 * p.stall).normalize();
+      J.s2.copy(U).addScaledVector(Fz, .30 + .62 * c + tn * (tn > 0 ? -.42 : .20)).addScaledVector(Fx, .26 + .44 * p.tuck - .10 * p.stall + n2 * .02).normalize();
       J.S1.copy(Fx).multiplyScalar(.94).addScaledVector(Fz, -.28 - tn * .10 - ld * .12); J.S2.copy(Fx).multiplyScalar(.80).addScaledVector(Fz, -.62 - tn * .12 - ld * .42 + n2 * .03);
     }
     const third = (o, s, y) => { o.crossVectors(s, y).normalize(); }; third(J.pz, J.S1, J.sp); third(J.cz, J.S2, J.s2); set(0, J.hip, J.sp, J.pz);
