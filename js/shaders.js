@@ -389,7 +389,7 @@ void main(){ vec4 r=uInv*vec4(gl_FragCoord.xy/uRes*2.-1.,1.,1.); if(lensUnder(no
   if(vK<.5){ float y=1.-vUv.y*vUv.y, e=1.-vUv.x*vUv.x; a=y*e*(.35+.9*texture2D(uFoam,vec2(vUv.x*.35+vSd*7.,vUv.y*.06+vSd*3.)).g); }
   else if(vK<1.5){ float d=length(vUv); if(d>1.) discard; a=.30*(1.-d)+.8*smoothstep(.55,.82,d)*(1.-smoothstep(.88,1.,d))+.9*(1.-smoothstep(.10,.26,length(vUv-vec2(-.3,.38)))); }
   else { float d=length(vUv); if(d>1.) discard; float n=texture2D(uFoam,vUv*.16+vSd*vec2(7.,3.)+uTime*.01).g*.6+texture2D(uFoam,vUv*.5+vSd*5.).g*.5; a=smoothstep(.35,.95,n*1.35-d*.6+.10)*(1.-smoothstep(.5,1.,d)); }
-  a*=vC.a; gl_FragColor=vec4(vC.rgb*a,a); }`;
+  a=max(a,0.)*vC.a; gl_FragColor=vec4(vC.rgb*a,a); }`;
   /* sun shafts standing in the water */
   const raysF = common + `varying vec3 vD; void main(){ vec3 d=normalize(vD); if(lensUnder(d)<.5) discard; float s=0.; float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5);
   for(int i=0;i<12;i++){ float t=.8+(float(i)+j)*2.1; vec3 p=uCam+d*t; vec2 q=p.xz-uSunU.xz/max(uSunU.y,.25)*p.y; q.x*=uDir; float n=texture2D(uFoam,q/27.+uTime*vec2(.010,.006)).b*.6+texture2D(uFoam,q/9.-uTime*vec2(.016,.012)).b*.5; s+=smoothstep(.56,.86,n)*exp(-t*.075); }
@@ -441,7 +441,7 @@ void main(){ vec4 v=viewMatrix*vec4(ip.xyz,1.); float a=ia.y*6.28,cs=cos(a),sn=s
   const trailF = `precision highp float; varying float vA; varying vec2 vUv; void main(){ float d=1.-smoothstep(.2,1.,length(vUv)); gl_FragColor=vec4(d*vA); }`;
 
   const post = `precision highp float; varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; `;
-  const bright = post + `void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) c+=min(texture2D(tA,vUv+vec2(x,y)*uPx).rgb,vec3(12.)); c/=9.; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.85,2.2,l),1.); }`;
+  const bright = post + `void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++) { vec3 s=texture2D(tA,vUv+vec2(x,y)*uPx).rgb; if(s.r>=0.&&s.g>=0.&&s.b>=0.) c+=min(s,vec3(12.)); } c/=9.; float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.85,2.2,l),1.); }`;
   const blur = post + `uniform vec2 uDir; void main(){ vec3 c=texture2D(tA,vUv).rgb*.227; c+=(texture2D(tA,vUv+uDir*1.385).rgb+texture2D(tA,vUv-uDir*1.385).rgb)*.316; c+=(texture2D(tA,vUv+uDir*3.231).rgb+texture2D(tA,vUv-uDir*3.231).rgb)*.0703; gl_FragColor=vec4(c,1.); }`;
   const final = post + `uniform sampler2D tB,tC,uFoam; uniform mat4 uInv; uniform vec4 uWPl; uniform vec3 uCam; uniform float uUw,uFlip; uniform float uTime,uWet,uVig,uExp,uWhite,uAsp,uSpeed,uSat; uniform vec3 uGrade; uniform vec2 uSunS; uniform float uFlare;
 float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -502,17 +502,17 @@ void main(){ float l=lay.x, sd=lay.y, s0=mix(-120.,190.,position.x), x=(sd>0.?uX
   float em=smoothstep(.25,.52,b)*(1.-.62*smoothstep(1.02,1.7,b))*smoothstep(0.,.05,position.x)*(1.-smoothstep(.9,1.,position.x))*uGrow;
   vec3 P=surfP(x,q); float n1=textureLod(uFoam,vec2(X/170.+l*3.7,tau*.031),0.).b-.5, n2=textureLod(uFoam,vec2(X/61.+l*1.9,tau*.10+.4),0.).g-.45;
   float up=mix(1.6,9.2,l)*sqrt(uScale), bk=mix(17.,10.,l);
-  vec3 v=vec3((n1*5.+n2*3.)*t, up*t*(1.+n1*.9)-mix(1.7,1.25,l)*t*t+n2*t*3.4, bk*t*(1.+n1*.35)+.5*t*t); P+=v; P.y+=.25;
+  vec3 v=vec3((n1*5.+n2*3.)*t, up*t*(1.+n1*.9)-mix(1.7,1.25,l)*t*t+n2*t*3.4, bk*t*(1.+n1*.35)+.5*t*t); P+=v; P.y-=.55*(1.-smoothstep(0.,.06,position.y));
   vec3 tan=normalize(vec3(0.,up*(1.+n1*.9)-2.9*t,bk+t)); vec3 nn=normalize(cross(vec3(1.,0.,0.),tan)); vFace=abs(dot(nn,normalize(uCam-P)));
   vA=vec4(X+v.x*-.6*uDir,tau,position.y,em); vP=P; vL2=l; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
   const mistF = common + wave + `varying vec4 vA; varying vec3 vP; varying float vL2, vFace;
-void main(){ vec3 rd=vP-uCam; float D=length(rd); rd/=D; if(vA.w<.004||lensUnder(rd)>.5) discard; float u=vA.z, X=vA.x+vL2*57., tau=vA.y;
+void main(){ vec3 rd=vP-uCam; float D=length(rd); rd/=D; if(vA.w<.004||lensUnder(rd)>.5) discard; float u=clamp(vA.z,0.,1.), X=vA.x+vL2*57., tau=vA.y;   // edge smoothing can land a hair past the sheet, and pow() of a negative is not a number
   float gust=smoothstep(.30,.68,texture2D(uFoam,vec2(X/230.,tau*.052)).b*.65+texture2D(uFoam,vec2(X/74.,tau*.11)).g*.5);
   float fil=texture2D(uFoam,vec2(X/9.,tau*.21)).g*.6+texture2D(uFoam,vec2(X/3.1,tau*.55)).g*.5;            // fine filaments at the lip
   float puf=texture2D(uFoam,vec2(X/42.,tau*.29+u*.2)).g*.62+texture2D(uFoam,vec2(X/15.,tau*.62)+.3).g*.40;    // rolling into soft smoke downwind
   float n=mix(fil,puf,smoothstep(.03,.40,u)); float th=mix(.34,.56,u);
-  float al=vA.w*gust*smoothstep(th,th+.42,n)*smoothstep(0.,.02,u)*pow(1.-u,1.35)*mix(.95,.55,vL2); al*=smoothstep(.02,.30,vFace)*smoothstep(10.,60.,D);
-  if(al<.004) discard; float m=max(dot(rd,uSun),0.); vec3 c=vec3(.90,.94,.96)*(uAmb*.88+uSunCol*(.17+.10*pow(m,3.)+.45*pow(m,14.))*mix(.35,1.,openTo(vP,uSun)));
+  float al=vA.w*gust*smoothstep(th,th+.42,n)*smoothstep(-.004,.006,u)*pow(max(1.-u,0.),1.35)*mix(.95,.55,vL2); al*=smoothstep(.02,.30,vFace)*smoothstep(10.,60.,D);
+  if(!(al>.004)) discard; float m=max(dot(rd,uSun),0.); vec3 c=vec3(.90,.94,.96)*(uAmb*.88+uSunCol*(.17+.10*pow(m,3.)+.45*pow(m,14.))*mix(.35,1.,openTo(vP,uSun)));
   gl_FragColor=vec4(fogMix(c,vP,uCam)*al,al); }`;
   return { foamV, foamF, mistV, mistF, uwV, uwF, raysF, waterV, waterF, skyV, skyF, envF, quadV, foamGen, nrmGen, solidV, solidF, sprayV, sprayF, dropV, trailV, trailF, bright, blur, final, flat, flashV };
 })();
