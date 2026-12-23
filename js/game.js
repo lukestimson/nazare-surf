@@ -57,7 +57,7 @@ const rt = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, Object.assign({ type:
 
 /* ---------- scene ---------- */
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(66, 1, .25, 14000);
-let foam, mist, nrmRT, nrmMat, ghostB, uwP, rays, mantas = [], water, sky, land, rider, board, rig, ski, rope, spray, drops, gulls, beam, flash, trailRT, trailS, trailC, trailMesh, fadeMat, envRT, main, bA, bB, bC, bD, mats = {};
+let surge, foam, mist, nrmRT, nrmMat, ghostB, uwP, rays, mantas = [], water, sky, land, rider, board, rig, ski, rope, spray, drops, gulls, beam, flash, trailRT, trailS, trailC, trailMesh, fadeMat, envRT, main, bA, bB, bC, bD, mats = {};
 const DROPS = 1500, dp = new Float32Array(DROPS * 4), da = new Float32Array(DROPS * 2), dl3 = new Float32Array(DROPS * 3), dv = new Float32Array(DROPS * 5); let di = 0;
 const STAMPS = 24, stA = new Float32Array(STAMPS * 4);
 
@@ -107,6 +107,11 @@ function buildScene(step) {
     mist = new T.Mesh(mg, mat(GL.mistV, GL.mistF, {}, Object.assign({ side: T.DoubleSide }, premul, { blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor }))); mist.frustumCulled = false; mist.renderOrder = 6.8; scene.add(mist);
   }
   land = Models.headland(); land.traverse(o => { if (o.isMesh) { o.frustumCulled = true; if (o.isInstancedMesh) o.computeBoundingSphere(); } }); scene.add(land);
+  { // where the rock meets open water, walking round the point
+    const st = [], PER = 34, F = Models.FORT; for (let k = 0; k < 15; k++) { const a = -.55 + k / 14 * (Math.PI + 1.1), c = Math.cos(a), s2 = Math.sin(a); let r = 30, h = 1; while (r < 140 && (h = Models.landH(F.x + c * r, F.z + s2 * r)) > .8) r += 1.5; if (r < 138) st.push([F.x + c * (r - 1), F.z + s2 * (r - 1), (k * .381966) % 1, a]); }
+    const n = st.length * PER, a1 = new Float32Array(n * 4), a2 = new Float32Array(n * 4); let sr = 7; const rd = () => (sr = sr * 16807 % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { for (let k = 0; k < 4; k++) a1[i * 4 + k] = rd(); a2.set(st[i / PER | 0], i * 4); }
+    surge = new T.Mesh(inst(n, { seed: new T.InstancedBufferAttribute(a1, 4), site: new T.InstancedBufferAttribute(a2, 4) }), mat(GL.surgeV, GL.sprayF, {}, soft)); surge.frustumCulled = false; surge.renderOrder = 6.9; land.add(surge);
+  }
   rig = new T.Group(); scene.add(rig); setBoard(save.board);
   ski = Models.jetski(); scene.add(ski); rope = new T.Mesh(Models.paint(new T.CylinderGeometry(.025, .025, 1, 6), '#f2d64a'), solid({ gloss: .2 })); rope.frustumCulled = false; scene.add(rope);
   gulls = Models.gulls(9); scene.add(gulls);
@@ -179,7 +184,7 @@ function tune(ms) {
 let mode = 'title', clock = 0, ts = 1, last = 0, SZ = SIZES[2], land01 = 0, vp = 17, camI = clamp(save.cam | 0, 0, 1), back = false, score = 0, shown = 0, combo = 1, comboT = 0, rideT = 0, prog = 0, peak = 1, hold = 0, white = 0, wet = 0, shake = 0, rec = [], log = {}, best = null, stats = { top: 0, tube: 0, air: 0, spin: 0, tricks: 0, drop: 0, multi: 1 }, ended = false, tutorial = 0, hintT = 0, towT = 0, endMsg = '';
 const P = {};
 const F = {}, F2 = {}, TP = { x: 0, y: 0, z: 0 };
-let tl = 4.2; const TL = 27;
+let tl = 4.2, tv = 0; const TL = 27;
 let free = 0, lead01 = 0, slide = 0, uwT = 0, wasUw = 0, dunk = 0;
 const cin = { x: 0, tuck: 0, stall: 0, jump: 0, jp: 0 };
 const inp = { x: 0, tuck: 0, stall: 0, jump: 0, jp: 0, y: 0 };
@@ -311,7 +316,7 @@ let demo = false; const ai = { x: 0, jump: 0, jp: 0, tuck: 0, stall: 0, phase: 0
 function auto(dt) { const hN = F.h ? F.h / (30 * WS.scale) : .5; ai.phase += dt; const c = ai.phase % 9; let want = c < 2.6 ? .95 : c < 4.4 ? -.75 : .5; if (hN < .2) want = -.6; if (hN > .8) want = .9; if (W.sOf(P.x) < 12) want = Math.max(want, .45); ai.x = clamp((P.psi - want) * 1.6, -1, 1); return ai; }
 /* The title shows whole waves, start to finish: a swell stands up, peaks, throws, and peels both ways as it runs in. */
 function titleWave(g) {
-  tl += g; if (tl > TL) { tl = 0; clearTrail(); } const u = Math.max(0, tl - 8); WS.grow = lerp(.26, 1, sst(0, 8.6, tl)) * lerp(1, .55, sst(19, TL, tl)); vp = 15; peak = sst(8, 11, tl) * lerp(1, .5, sst(20, TL, tl));
+  tl += g; if (tl > TL) { tl = 0; tv ^= 1; clearTrail(); } const u = Math.max(0, tl - 8); WS.grow = lerp(.26, 1, sst(0, 8.6, tl)) * lerp(1, .55, sst(19, TL, tl)); vp = 15; peak = sst(8, 11, tl) * lerp(1, .5, sst(20, TL, tl));
   const hw = tl < 8 ? lerp(-90, -26, sst(0, 8, tl)) : -26 + 15 * (u - 1.1 * (1 - Math.exp(-u / 1.1))); WS.xc = hw; WS.xl = -hw; white = calm ? 0 : .8 * Math.max(sst(TL - 1.5, TL, tl), 1 - sst(0, 1.3, tl));
   if (tl < 7.6) P.vis = 0; else if (!P.vis && tl < 9) { resetRider(12, .34); P.psi = 1.15; P.S = 17; poseSnap = 1; }
   if (P.vis) { const s = W.sOf(P.x); if (s > 34) P.x -= (s - 34) * g * .9; }
@@ -873,6 +878,9 @@ function setView(v, quiet) { save.fov = clamp(Math.round(v), 70, 130); store(); 
 function camera(dt, kind) {
   const k = WS.scale; let fov = 66, tx, snap = camSnap; camSnap = 0; const cd = Math.min(dt, .033); if (snap || calm) kick = kickV = 0; else { kickV += (-kick * 95 - kickV * 12) * cd; kick += kickV * cd; } turnA += ((P.lead || 0) - turnA) * (snap ? 1 : 1 - Math.exp(-dt * 4));
   if (kind === 'title') {
+    if (tv && innerWidth > innerHeight) {      // the second shot: over the car park, with the fort between you and the wave
+      const L = land.position, u = tl / TL, wd = sst(.5, 1.3, innerWidth / innerHeight), x = lerp(-70, -48, u), z = lerp(-158, -170, u); cp.set(L.x + x, 0, L.z + z); cp.y = Math.max(lerp(66, 78, u), Models.landH(x, z) + 9); tgt.set(L.x + lerp(4, lerp(-14, -6, u), wd), lerp(6, 14, wd), L.z - 40); cam.position.copy(cp); cam.lookAt(tgt); setFov(fovFit(lerp(38, 41, wd))); return;
+    }
     const a = Math.sin(clock * .05) * .5, L = land.position; cp.set(L.x + 4 + a * 6, 0, L.z - 232); cp.y = Models.landH(4, -232) + 5; tgt.set(lerp(4, 12, sst(6, 22, tl)) + a * 8, lerp(-58, -2, sst(.5, 1.3, innerWidth / innerHeight)), 0); cam.position.copy(cp); cam.lookAt(tgt); setFov(fovFit(innerWidth / innerHeight < 1 ? 22 : 15.5)); return;
   }
   if (kind === 0 && FW) fov = camFree(dt, snap);
@@ -1103,5 +1111,5 @@ let ready = false; const prg = (v, t) => { $('bar').firstElementChild.style.widt
     ready = true; prg(1); if (R.info.programs.some(p => p.diagnostics && !p.diagnostics.runnable)) throw new Error('shader'); $('load').classList.remove('on'); if (!testing) requestAnimationFrame(t => { last = t; frame(t); });
   } catch (e) { console.error(e); fail('The graphics setup failed on this device. Updating the browser or graphics driver usually fixes it.'); }
 })();
-window.Nazare = { CT, poseN: n => { for (let i = 0; i < n; i++) pose(1 / 60); }, DR, GT, DARES, placeGate, TN, SIZES, lg: () => log, get save() { return save; }, FO, FC, SF, foilReset, surfAt, towU: () => towT / TOW, rposP: () => rpos.clone().project(cam), get rp() { return rp; }, trk: trick, lookAt: p => { rpos.copy(p); orbit.a = 2.5; orbit.e = .22; orbit.d = 2.9; }, SX, CW, spawnProp, invite, found, pato, begin, secretHop, MS, slipTo, setLook, setPrint, word, caption, mats, view: cam, fw, get FW() { return FW; }, cell, setView, get fwM() { return fwM; }, get tl() { return tl; }, set tl(v) { tl = v; }, get foam() { return foam; }, get mist() { return mist; }, mantaGo, get MA() { return MA; }, NF, U, cam, set dunk(v) { dunk = v; }, get free() { return free; }, get rideT() { return rideT; }, get drops() { return drops; }, get spray() { return spray; }, get water() { return water; }, render, begin, title, letGo, inp, P, WS, get mode() { return mode; }, set cam(v) { camI = v; camSnap = 1; }, get score() { return score; }, get stats() { return stats; }, get prog() { return prog; }, set prog(v) { prog = v; }, light: i => { save.light = i; return bakeSky(i); }, F, get fps() { return fps; }, get rec() { return rec; }, get ready() { return ready; }, finish, wipe, pause, photo, orb(a, e, d) { orbit.a = a; orbit.e = e; orbit.d = d; }, unphoto() { endPhoto(); resume(); } };
+window.Nazare = { get scene() { return scene; }, get tv() { return tv; }, set tv(v) { tv = v; }, CT, poseN: n => { for (let i = 0; i < n; i++) pose(1 / 60); }, DR, GT, DARES, placeGate, TN, SIZES, lg: () => log, get save() { return save; }, FO, FC, SF, foilReset, surfAt, towU: () => towT / TOW, rposP: () => rpos.clone().project(cam), get rp() { return rp; }, trk: trick, lookAt: p => { rpos.copy(p); orbit.a = 2.5; orbit.e = .22; orbit.d = 2.9; }, SX, CW, spawnProp, invite, found, pato, begin, secretHop, MS, slipTo, setLook, setPrint, word, caption, mats, view: cam, fw, get FW() { return FW; }, cell, setView, get fwM() { return fwM; }, get tl() { return tl; }, set tl(v) { tl = v; }, get foam() { return foam; }, get mist() { return mist; }, mantaGo, get MA() { return MA; }, NF, U, cam, set dunk(v) { dunk = v; }, get free() { return free; }, get rideT() { return rideT; }, get drops() { return drops; }, get spray() { return spray; }, get water() { return water; }, render, begin, title, letGo, inp, P, WS, get mode() { return mode; }, set cam(v) { camI = v; camSnap = 1; }, get score() { return score; }, get stats() { return stats; }, get prog() { return prog; }, set prog(v) { prog = v; }, light: i => { save.light = i; return bakeSky(i); }, F, get fps() { return fps; }, get rec() { return rec; }, get ready() { return ready; }, finish, wipe, pause, photo, orb(a, e, d) { orbit.a = a; orbit.e = e; orbit.d = d; }, unphoto() { endPhoto(); resume(); } };
 })();
