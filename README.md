@@ -8,7 +8,7 @@ A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 10
 
 | | |
 |---|---|
-| ![First person, deep in the barrel](docs/first-person.jpg) | ![The fort, the crowd and a breaking wave](docs/headland.jpg) |
+| ![First person, deep in the barrel](docs/first-person.jpg) | ![The crowd on the fort terrace, watching a wave break behind the red lantern](docs/headland.jpg) |
 | ![Hydrofoil at sunset](docs/hydrofoil.jpg) | ![Spidey-Verse at 58: the drawn world opening through a web around the surfer](docs/spidey-verse.jpg) |
 
 Your first rides, on the surfboard and on the foil, come with a short lesson that waits for you at each step.
@@ -20,6 +20,8 @@ Your first rides, on the surfboard and on the foil, come with a short lesson tha
 - **Hydrofoil:** a motor assisted foil board, simulated from the forces on its wing, mast and hull. Lean to carve, lean forward and back to work the board up and down on its mast, pump in rhythm for speed, breach the wing to fly, and flip or roll in any direction.
 
 Choose the swell, the light, and the water: glassy, windy or storm.
+
+The Fort of São Miguel Arcanjo, its red lantern and the cliffs under it are modelled on photographs of the real place. The people on the terrace follow you with their eyes, film you, and jump about when you land something big.
 
 ## Two looks
 
@@ -33,7 +35,7 @@ At the top you ride as Overprint, an original masked surfer in a mint visor and 
 
 Set it on the title screen, drag it on the pause screen, or press comma and period while you ride. It works with every ride, swell, light and water setting. The higher settings contain flashing frames, which are switched off when your system asks for reduced motion. The characters, art and sound are original, and the game is not connected with any film or comic publisher.
 
-It runs in the browser with WebGL 2. There is no build step.
+It runs in the browser with WebGL 2. There is no build step. On a phone the controls are touch, the labels turn into icons after your first few rides, and only one message shows at a time.
 
 ## Dares, gates and medals
 
@@ -87,7 +89,8 @@ Touch controls and gamepads are supported.
 |---|---|
 | `js/wave.js` | The wave shape shared by the graphics and the physics |
 | `js/shaders.js` | Water, whitewater, mist, sky, underwater, post effects and the Spidey-Verse look |
-| `js/models.js` | Surfer, boards, jet ski, headland, fort, manta rays |
+| `js/models.js` | Surfer, boards, foil, ski, headland, manta rays and gulls, built in code |
+| `js/fort.js` | The fort, its lantern, the cars and the crowd |
 | `js/audio.js` | Synthesized sound |
 | `js/game.js` | Game loop, physics, scoring, cameras, replay, menus |
 

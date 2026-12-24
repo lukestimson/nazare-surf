@@ -192,67 +192,50 @@ const Models = (() => {
   }
 
   /* ---- the headland. Local origin: tip of the promontory at sea level; land runs toward -z ---- */
-  const FORT = { x: 0, z: -58, y: 31 }, FS = 1.5;
-  function landH(x, z) {
-    const r = -z, sst = Wave.sst, bend = 26 * Math.sin(r * .006) + r * .10, big = fbm(x * .011 + 9, z * .011, 4) - .5, w = 30 + Math.min(230, .33 * Math.max(0, r)) + big * 62;
-    const dx = Math.abs(x - bend), gul = (fbm(x * .034 + 3, z * .034, 4) - .5) * 62, e0 = Math.min(w + 26 - dx + gul, (r + 26) * 1.25 + gul * .55), side = .16 * sst(0, 12, e0) + .30 * sst(5, 26, e0) + .34 * sst(20, 44, e0) + .20 * sst(38, 96, e0);
+  const FORT = { x: 0, z: -58, y: 31 };
+  /* rocks standing off the point: x, z, radius, height */
+  const STACKS = [[-16, 37, 10, 12.5], [2, 47, 7.5, 8.5], [-29, 27, 6.5, 6], [17, 34, 6, 5.5], [-6, 60, 5, 4.2], [-52, -14, 7, 6.5]];
+  function landH(x, z) { let h = landBase(x, z); if (z > -30) for (const s of STACKS) { const d = Math.hypot((x - s[0]) * (1 + .25 * Math.sin(s[0])), z - s[1]) / s[2]; if (d < 1.5) { const n = (fbm(x * .19 + s[0], z * .19, 4) - .5), q = d + n * .75; let y = s[3] * (1 - Wave.sst(.45, 1.12, q)) + n * 5 * (d < 1 ? 1 : 0) - 3 * Wave.sst(.9, 1.3, q); y = ledge(y, 1.5, .6); h = Math.max(h, y); } } return h; }
+  /* limestone lies in flat beds: heights gather on ledges with steep steps between */
+  const ledge = (h, st, k) => { const t = h / st, f = t - Math.floor(t); return h + ((Math.floor(t) + Wave.sst(.42, .92, f)) * st - h) * k; };
+  function landBase(x, z) {
+    const r = -z, sst = Wave.sst, bend = 26 * Math.sin(r * .006) + r * .10, big = fbm(x * .011 + 9, z * .011, 4) - .5, south = Wave.sst(-10, 60, x - bend), w = 30 + Math.min(230, .33 * Math.max(0, r)) + big * 62 + south * (900 * sst(150, 520, r) + 2200 * sst(420, 1500, r));
+    const dx = Math.abs(x - bend), gul = (fbm(x * .034 + 3, z * .034, 4) - .5) * 62, e0 = Math.min(w + 26 - dx + gul, (r + 26) * 1.25 + gul * .55), sk = 1.5 + .9 * (fbm(x * .021 + 40, z * .021, 3) - .5), e1 = e0 * sk, side = .22 * sst(0, 7, e1) + .24 * sst(6, 17, e1) + .30 * sst(15, 27, e1) + .24 * sst(30, 96, e1);
     if (e0 <= 0 && r < 580 && Math.hypot(x - FORT.x, (z - FORT.z) * .8) > 46 && Math.hypot((x - 3) / 25, (z + 98) / 11) > 1.4) return -3;      // open sea: nothing to sculpt
     const ridge = Math.abs(fbm(x * .05, z * .05, 4) - .5) * 2;
-    let top = Wave.lerp(30, 118, sst(80, 330, r)) + (fbm(x * .02, z * .02) - .5) * 14 * sst(100, 260, r);
+    let top = Wave.lerp(30, 118, sst(80, 330, r)) + (fbm(x * .02, z * .02) - .5) * 14 * sst(100, 260, r) + (fbm(x * .0042 + 5, z * .0042, 3) - .5) * 60 * sst(200, 520, r) - 46 * sst(150, 1900, x);
     const fd = Math.hypot(x - FORT.x, (z - FORT.z) * .8); top = Wave.lerp(FORT.y, top, sst(38, 74, fd));
-    let h = Wave.lerp(side, 1, sst(46, 26, fd) * .96) * top; h -= (1 - side) * 6 + 0; h += ((ridge - .4) * 15 + (fbm(x * .11, z * .11, 3) - .5) * 9) * sst(.04, .4, side) * sst(1.02, .8, side) * sst(26, 44, fd);
+    let h = Wave.lerp(side, 1, sst(42, 27, fd) * .96) * top; h -= (1 - side) * 6 + 0; h += ((ridge - .4) * 15 + (fbm(x * .11, z * .11, 3) - .5) * 9) * sst(.04, .4, side) * sst(1.02, .8, side) * sst(28, 60, fd) * .8; { const bed = 4.6 + 2.2 * fbm(x * .006 + 3, z * .006, 2), wob = (fbm(x * .03, z * .03 + 9, 3) - .5) * 5; h = ledge(h + wob, bed, .74 * sst(.01, .10, side) * sst(.985, .86, side) * sst(27, 34, fd)) - wob; }
     { const pk = Math.hypot((x - 3) / 25, (z + 98) / 11); if (pk < 1.4) h = Wave.lerp(FORT.y, h, sst(.8, 1.4, pk)); }      // a level patch behind the fort, for the car park
-    const shore = 700 + 40 * Math.sin(x * .004); const dune = sst(shore - 60, shore + 160, r) * (9 + 34 * sst(shore + 80, shore + 700, r) + 12 * fbm(x * .008, z * .008)) - 3;
+    const shore = Wave.lerp(700, 330, sst(-120, -330, x)) + 40 * Math.sin(x * .004) + 26 * Math.sin(x * .013 + 1); const dune = sst(shore - 60, shore + 160, r) * (9 + 34 * sst(shore + 80, shore + 700, r) + 12 * fbm(x * .008, z * .008)) - 3;
     return Math.max(h, dune, -8);
   }
-  function terrain(x0, x1, z0, z1, nx, nz) {
+  function terrain(x0, x1, z0, z1, nx, nz, cut) {
     const g = new T.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = Wave.lerp(x0, x1, p.getX(i) + .5), z = Wave.lerp(z1, z0, p.getY(i) + .5); p.setXYZ(i, x, landH(x, z), z); }
     g.computeVertexNormals(); { const nn = g.attributes.normal; let s = 0; for (let i = 0; i < 50; i++) s += nn.getY(i * 7); if (s < 0) { for (let i = 0; i < nn.array.length; i++) nn.array[i] *= -1; const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } }
-    { const ix = g.index.array, k = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(p.getY(ix[i]), p.getY(ix[i + 1]), p.getY(ix[i + 2])) > -2.7) k.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(k); }      // what never shows above the water is not drawn
+    { const ix = g.index.array, k = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(p.getY(ix[i]), p.getY(ix[i + 1]), p.getY(ix[i + 2])) > -2.7 && !(cut && [0, 1, 2].every(q => { const X = p.getX(ix[i + q]), Z = p.getZ(ix[i + q]); return X > cut[0] - .01 && X < cut[1] + .01 && Z > cut[2] - .01; }))) k.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(k); }      // what never shows above the water is not drawn
     paint(g, [1, 1, 1]); const m = new T.Mesh(g, mk({ rock: 1, gloss: 0 })); m.frustumCulled = false; return m;
   }
   function headland() {
-    const g = new T.Group(); g.add(terrain(-330, 420, -760, 45, 270, 300)); g.add(terrain(-5200, -330, -2600, -560, 150, 50)); g.add(terrain(-330, 2600, -2600, -760, 110, 60));
-    const st = '#c4ab88', st2 = '#ab9170', wh = '#8f887c', rd = '#c9231c', parts = [];
-    // fort of Sao Miguel Arcanjo: a low battered wall with a walkable roof
-    const sh = new T.Shape(); [[-15, -9], [-6, -15], [9, -14], [16, -5], [14, 9], [3, 13], [-13, 9]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); sh.closePath();
-    const wall = (s, h, y, c) => { const e = new T.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false }); e.rotateX(-Math.PI / 2); e.scale(s, 1, s); e.translate(FORT.x, FORT.y + y, FORT.z); return paint(e, c); };
-    parts.push(wall(1.10, 3, -2, st2), wall(1.05, 7, 0, st), wall(1.09, .5, 6.6, wh));
-    for (let i = 0; i < 7; i++) { const pts = [[-15, -9], [-6, -15], [9, -14], [16, -5], [14, 9], [3, 13], [-13, 9]], a = pts[i], b = pts[(i + 1) % 7], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) * 1.06; parts.push(box(l, 1.0, .6, st, FORT.x + (a[0] + b[0]) / 2 * 1.05, FORT.y + 7.5, FORT.z - (a[1] + b[1]) / 2 * 1.05, Math.atan2(dy, dx))); }
-    parts.push(box(1.6, 2.6, .4, '#5a2a1c', FORT.x + 2, FORT.y + 1.2, FORT.z + 14.6)); for (const x of [-8, -3, 7, 11]) parts.push(box(.9, 1.2, .5, '#2b2119', FORT.x + x, FORT.y + 3.8, FORT.z + (x > 6 ? 11.9 : x > -5 ? 13.7 : 11.6)));
-    // lighthouse: white block, red lantern
-    const lx = FORT.x - 4, lz = FORT.z - 1, ly = FORT.y + 7; parts.push(box(6.4, 3.4, 5.2, wh, lx, ly + 1.7, lz), box(6.9, .35, 5.7, st, lx, ly + 3.5, lz), box(1.1, 2, .3, '#7a2018', lx + 1.4, ly + 1, lz + 2.65));
-    const cyl = (r1, r2, h, c, y, s = 24) => at(paint(new T.CylinderGeometry(r1, r2, h, s), c), lx - .6, ly + y, lz);
-    parts.push(cyl(1.35, 1.5, 2.6, rd, 4.9), cyl(1.95, 1.75, .28, rd, 6.3), cyl(1.12, 1.12, 1.7, '#f8efcf', 7.3), at(paint(new T.SphereGeometry(1.32, 22, 10, 0, 6.2832, 0, 1.5708), rd), lx - .6, ly + 8.12, lz), cyl(1.45, 1.45, .2, rd, 8.12), cyl(.22, .30, .5, rd, 9.55, 10), cyl(.05, .05, 1.4, rd, 9.7, 6));
-    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; parts.push(at(paint(new T.CylinderGeometry(.045, .045, 1.8, 5), rd), lx - .6 + Math.cos(a) * 1.18, ly + 7.3, lz + Math.sin(a) * 1.18), at(paint(new T.CylinderGeometry(.035, .035, .95, 4), rd), lx - .6 + Math.cos(a) * 1.86, ly + 6.9, lz + Math.sin(a) * 1.86)); }
-    parts.push(at(paint(new T.TorusGeometry(1.86, .04, 5, 28), rd), lx - .6, ly + 7.35, lz, Math.PI / 2));
-    // the landmark is drawn half as big again as life so it reads from the water
-    for (const g of parts) { g.translate(-FORT.x, -FORT.y, -FORT.z); g.scale(FS, FS, FS); g.translate(FORT.x, FORT.y, FORT.z); }
+    const g = new T.Group(); { const dx = 750 / 270, dz = 805 / 300, x0 = -330 + 84 * dx, x1 = -330 + 158 * dx, z0 = 45 - 66 * dz; g.add(terrain(-330, 420, -760, 45, 270, 300, [x0, x1, z0])); g.add(terrain(x0, x1, z0, 72, 74 * 2, 136)); } g.add(terrain(-5200, -330, -2600, -560, 150, 50)); g.add(terrain(-330, 2600, -2600, -760, 110, 60)); g.add(terrain(420, 2600, -760, -230, 150, 60));
+    const parts = [];
     // Sitio on the plateau
     let k = 0; for (let i = 0; i < 190 && k < 92; i++) { const x = -160 + hash(i, 2) * 430, z = -430 - hash(i, 5) * 300, h = landH(x, z); if (h < 88) continue; k++; const w = 9 + hash(i, 7) * 9, d = 8 + hash(i, 9) * 8, t = 6 + hash(i, 11) * 7, ry = hash(i, 3) * .5; parts.push(box(w, t + 4, d, ['#f3eee2', '#e9dfcb', '#f6f3ec', '#e3cfa8'][i % 4], x, h + t / 2 - 2, z, ry)); parts.push(at(paint(new T.ConeGeometry(.74, 1, 4, 1), '#b4553a'), x, h + t + 1.2, z, 0, ry + Math.PI / 4, 0, [w, 2.6, d])); for (let f = 0; f < 3; f++) parts.push(box(1.1, 1.5, .3, '#3a4650', x - w * .3 + f * w * .3, h + t * .55, z + d / 2 + .02, 0)); }
     const m = new T.Mesh(merge(parts), mk({ gloss: .06, rock: .3 })); m.frustumCulled = false; g.add(m);
-    // crowd
-    const one = merge([at(paint(new T.SphereGeometry(1, 7, 6), [1, 1, 1]), 0, 1.16, 0, 0, 0, 0, [.25, .42, .17]), at(paint(new T.CylinderGeometry(.09, .07, .82, 5, 1, true), [.05, .06, .09]), -.09, .41, 0), at(paint(new T.CylinderGeometry(.09, .07, .82, 5, 1, true), [.05, .06, .09]), .09, .41, .04), at(paint(new T.SphereGeometry(.125, 6, 5), [.55, .36, .25]), 0, 1.64, 0), at(paint(new T.CylinderGeometry(.05, .06, .5, 4, 1, true), [1, 1, 1]), .2, 1.35, .15, -1.1, 0, 0)]);
-    const NCR = 420, cr = new T.InstancedMesh(one, mk({ gloss: 0 }), NCR), ic = new Float32Array(NCR * 3), fl = [], pal = ['#b23a2e', '#d1a23c', '#2c5a86', '#d8d8d0', '#1d2126', '#2b3138', '#3a5e50', '#c4652f', '#5d6b78', '#22303f', '#9fb0b8', '#46382f', '#17191c'].map(col), M = new T.Matrix4();
-    for (let i = 0; i < NCR; i++) { let x, y, z; if (i < 130) { const a = hash(i, 1) < .72 ? .12 + hash(i, 19) * 2.9 : hash(i, 19) * 6.283, r = (hash(i, 4) < .7 ? 11.3 + 1.0 * hash(i, 4) : 7 + 4 * hash(i, 4)) * FS; x = FORT.x + Math.cos(a) * r; z = FORT.z + Math.sin(a) * r * .84; y = FORT.y + 7 * FS; if (Math.abs(x - lx) < 6 && Math.abs(z - lz) < 5) z += 9; } else { const u = hash(i, 6); let r = 98 + u * u * 300; r += 14; z = -r; x = 26 * Math.sin(r * .006) + r * .10 + (hash(i, 8) - .72) * (28 + r * .22); y = landH(x, z) - .1; }
-      M.makeRotationY((hash(i, 12) - .5) * 1.6 - .5).setPosition(x, y, z); const s = .92 + hash(i, 13) * .18; M.scale(new V3(s, s, s)); cr.setMatrixAt(i, M); ic.set(pal[i % pal.length], i * 3); if (i % 5 < 2) fl.push(x, y + 1.6, z, hash(i, 15)); }
-    one.setAttribute('icol', new T.InstancedBufferAttribute(ic, 3)); cr.frustumCulled = false; g.add(cr);
-    // what a big day brings with it: umbrellas, long lenses on tripods, parked vans, and the leaning power poles along the track
-    const pr = [], rod = (a, b, r, c, s = 5) => { const d = new V3().subVectors(b, a), e = paint(new T.CylinderGeometry(r, r, d.length(), s, 1), c); e.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); e.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return e; }, who = i => { cr.getMatrixAt(i, M); return new V3().setFromMatrixPosition(M); };
-    [[4, '#e8b81e'], [21, '#1b1e23'], [47, '#c92f24'], [83, '#e8b81e'], [104, '#24506e'], [138, '#1b1e23'], [152, '#e9e4d8'], [176, '#c92f24'], [203, '#e8b81e'], [241, '#1b1e23'], [288, '#3b7a63']].forEach(([i, c], k) => { const p = who(i), t = (hash(i, 21) - .5) * .5; pr.push(at(paint(new T.ConeGeometry(.95, .42, 9, 1, true), c), p.x + .15 + t * .5, p.y + 2.42, p.z, t * .7, 0, t), at(paint(new T.ConeGeometry(.94, .40, 9, 1, true), '#22252a'), p.x + .15 + t * .5, p.y + 2.40, p.z, t * .7, 0, t), rod(new V3(p.x + .2, p.y + 1.2, p.z + .1), new V3(p.x + .15 + t * .3, p.y + 2.6, p.z), .018, '#202226', 4)); });
-    for (let i = 0; i < 130; i += 7) { const p = who(i); if (p.z < FORT.z + 4) continue; const a = new V3(p.x + .55, p.y + 1.42, p.z + .35); for (let k = 0; k < 3; k++) pr.push(rod(a, new V3(a.x + Math.cos(k * 2.094 + i) * .42, p.y + .02, a.z + Math.sin(k * 2.094 + i) * .42), .022, '#1a1c1f', 4)); pr.push(box(.17, .19, .24, '#15171a', a.x, a.y + .12, a.z, 0)); pr.push(at(paint(new T.CylinderGeometry(.085, .06, .55, 8), i % 2 ? '#dcdad2' : '#1c1e21'), a.x, a.y + .13, a.z + .36, Math.PI / 2 - .12, 0, 0)); }
-    const car = (x, z, ry, c, van) => { const y = landH(x, z); if (Math.max(Math.abs(landH(x + 2.4, z) - landH(x - 2.4, z)), Math.abs(landH(x, z + 2.4) - landH(x, z - 2.4))) > 1.1) return; const L = van ? 5.4 : 4.3, H = van ? 1.75 : .72, bits = [box(L, H, 1.86, c, 0, .42 + H / 2, 0), van ? box(1.5, .95, 1.80, c, L / 2 + .45, .88, 0) : box(2.35, .60, 1.62, '#20262c', -.25, 1.40, 0), van ? box(.5, .62, 1.62, '#20262c', L / 2 + .12, 1.70, 0) : box(1.95, .08, 1.56, c, -.28, 1.73, 0)]; if (van) bits.push(box(L * .92, .16, 1.90, '#c92f24', 0, 1.0, 0)); for (const wx of [-L * .32, L * .32]) for (const wz of [-.86, .86]) bits.push(at(paint(new T.CylinderGeometry(.34, .34, .22, 12), '#141517'), wx, .34, wz, Math.PI / 2)); for (const b of bits) { b.rotateY(ry); b.translate(x, y, z); pr.push(b); } };
-    [[-15, -92, .3, '#eceae2', 1], [-9, -99, .5, '#1d2024', 0], [-3, -95, .4, '#d9d6cc', 0], [3, -100, .55, '#26303a', 0], [9, -96, .35, '#8e1f1a', 0], [15, -101, .6, '#17191c', 0], [20, -94, -.2, '#eceae2', 1], [24, -104, .5, '#4a5a66', 0], [-20, -101, .2, '#23272b', 0]].forEach(q => car(...q));
+    // the fort and everyone on it
+    const fort = Fort.build(mk, FORT, landH, { col, hash }); g.add(fort.group);
+    // the leaning power poles along the track
+    const pr = [], rod = (a, b, r, c, s = 5) => { const d = new V3().subVectors(b, a), e = paint(new T.CylinderGeometry(r, r, d.length(), s, 1), c); e.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); e.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return e; };
     { const tops = [84, 112, 140, 168, 196, 226, 258].map((r, i) => { const x = 26 * Math.sin(r * .006) + r * .10 - 17 - (i % 2) * 1.5, z = -r, y = landH(x, z), le = (hash(i, 31) - .5) * .9, a = new V3(x, y - .5, z), b = new V3(x + le, y + 9.2, z + le * .5); pr.push(rod(a, b, .15, '#6b5a47', 7), rod(new V3(b.x - .8, b.y - .5, b.z), new V3(b.x + .8, b.y - .5, b.z), .055, '#5c4d3d', 4)); return b; });
       for (let i = 0; i + 1 < tops.length; i++) for (const o of [-.7, .7]) { const a = tops[i], b = tops[i + 1]; let q = null; for (let k = 0; k <= 9; k++) { const t = k / 9, n = new V3(Wave.lerp(a.x, b.x, t) + o, Wave.lerp(a.y, b.y, t) - .45 - 4 * t * (1 - t) * 1.1, Wave.lerp(a.z, b.z, t)); if (q) pr.push(rod(q, n, .028, '#23211f', 3)); q = n; } } }
     { const m2 = new T.Mesh(merge(pr), mk({ gloss: .18 })); m2.frustumCulled = false; g.add(m2); }
-    g.userData = { flashes: new Float32Array(fl), lamp: new V3(FORT.x + (lx - .6 - FORT.x) * FS, FORT.y + (ly + 7.3 - FORT.y) * FS, FORT.z + (lz - FORT.z) * FS), crowd: cr }; return g;
+g.userData = { flashes: fort.flashes, lamp: fort.lamp, fort }; return g;
   }
   function gulls(count) {
     const w = new T.BufferGeometry(); w.setAttribute('position', new T.Float32BufferAttribute([0, 0, .12, 0, 0, -.14, .55, 0, .02, .55, 0, .02, 0, 0, -.14, 1.1, 0, -.18], 3)); w.computeVertexNormals(); paint(w, '#e9ecec');
     const L2 = w.clone().scale(-1, 1, 1), b = at(paint(new T.SphereGeometry(1, 8, 6), '#f4f5f4'), 0, 0, 0, 0, 0, 0, [.09, .08, .32]);
     const g = new T.Group(); for (let i = 0; i < count; i++) { const q = new T.Group(), mt = mk({ gloss: 0 }); mt.side = T.DoubleSide; const l = new T.Mesh(w, mt), r = new T.Mesh(L2, mt); q.add(l, r, new T.Mesh(b, mt)); q.userData = { l, r, p: hash(i, 21) * 6.28, r0: 14 + hash(i, 22) * 26, h: 16 + hash(i, 23) * 24, s: .35 + hash(i, 24) * .3 }; g.add(q); } return g;
   }
-  return { setMaterial, manta, rider, poseRider, board, foil, jetski, headland, gulls, landH, FORT, col, paint, merge, at };
+  return { setMaterial, hash, manta, rider, poseRider, board, foil, jetski, headland, gulls, landH, FORT, col, paint, merge, at };
 })();
