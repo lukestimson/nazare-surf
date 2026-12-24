@@ -9,6 +9,7 @@ const Q = new URLSearchParams(location.search), testing = Q.has('test'), lo = te
 const KEY = 'nazare-v1';
 let save = { size: 2, light: 0, mode: 0, board: 0, qual: 0, cam: 0, look: 0, water: 1, fov: 98, best: {}, found: {}, duck: 0, help: 1, rise: 0, miss: 0, tubes: 0, dare: 1, dares: 0, med: {}, life: {}, sound: true, vol: 100, verse: 60, rides: 0, surfs: 0 };
 try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+Object.assign(save, { mode: 0, size: 0, water: 0, look: 0 });      // every visit opens the same way: Lighthouse, 60 ft, glassy, real. Medals, records and settings are kept
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 const TN = { cs: 23.5, ck: 1.1, ss: 24.5, judge: 150000, je: 220000, jw: 62000, jf: 110000, tb: .5, tt: 2.8, b0: 2.4, b1: 1.7 };      // how speed and hard turns wear at your balance

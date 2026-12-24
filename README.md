@@ -19,7 +19,7 @@ Your first rides, on the surfboard and on the foil, come with a short lesson tha
 - **Free world:** open sea with endless waves. Ride anywhere, launch off a face, land behind it and jump the next one. A crash costs you a moment, not the session.
 - **Hydrofoil:** a motor assisted foil board, simulated from the forces on its wing, mast and hull. Lean to carve, lean forward and back to work the board up and down on its mast, pump in rhythm for speed, breach the wing to fly, and flip or roll in any direction.
 
-Choose the swell, the light, and the water: glassy, windy or storm.
+The game opens on Lighthouse, 60 ft, glassy water and the real look. From there, choose the swell, the light, and the water: glassy, windy or storm.
 
 The Fort of São Miguel Arcanjo, its red lantern and the cliffs under it are modelled on photographs of the real place. The people on the terrace follow you with their eyes, film you, and jump about when you land something big.
 
