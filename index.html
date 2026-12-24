@@ -114,11 +114,11 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 #edge{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse 72% 72% at 50% 50%,#ff5a2a00 62%,#ff5a2ab0 118%);will-change:opacity}.mis #edge{background:radial-gradient(ellipse 72% 72% at 50% 50%,#ff6a2b00 64%,#ff6a2bd0 116%)}
 .one #mult,.one #mbar{visibility:hidden}#gain,#bMore,#bMoreP,#waves svg,#pDare{display:none}#hud:not(.on)~#cap{display:none}
 /* phones: icons instead of labels, one message at a time, and nothing over the middle of the wave */
-.touch #bSnd,.touch #map,.touch #hud .bl>div:nth-child(2),.touch #hud #balL,.touch #waves span,.touch #waves.none{display:none}
+.touch #map,.touch #hud .bl>div:nth-child(2),.touch #hud #balL,.touch #waves span,.touch #waves.none{display:none}
 .touch #hud::before{height:120px}.touch #hud .num{font-size:30px}.touch #hud .tl{display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:baseline}.touch #mult{font-size:21px;margin:0}.touch #mbar{grid-column:1/-1;width:100%;min-width:74px;height:3px;margin-top:5px}
 .touch #hud .bl{top:calc(max(16px,env(safe-area-inset-top,0px)) + 44px);bottom:auto;flex-direction:row;align-items:center;gap:12px}.touch #hud .bl>div:first-child{display:flex;align-items:baseline;gap:4px}.touch #hud #spd{font-size:21px}.touch #hud .bl small{font-size:13px;opacity:.85}.touch .bal{width:62px;height:6px;margin:0;transition:opacity .4s}.touch .calm .bal{opacity:0}.mis.touch #hud .bl small{background:none;padding:0;text-shadow:0 0 4px #160b3a,0 0 4px #160b3a}
 .touch #gain{display:block;grid-column:1/-1;position:absolute;left:0;top:74px;font:600 20px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:#bff3ea;opacity:0;white-space:nowrap}.touch #gain.on{animation:gn 1s both}@keyframes gn{0%{opacity:0;transform:translateY(8px)}15%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}.mis.touch #gain{font-family:Bangers,Impact,sans-serif;font-weight:400;color:#ffe23d;-webkit-text-stroke:5px #160b3a;paint-order:stroke fill}
-.touch #route{left:128px;right:128px;top:calc(max(16px,env(safe-area-inset-top,0px)) + 9px);width:auto;transform:none}.touch #waves,.mis.touch #waves{display:flex;align-items:center;gap:6px;right:20px;left:auto;top:calc(max(16px,env(safe-area-inset-top,0px)) + 52px);transform:none;background:none;padding:0}.touch #waves[hidden],.touch #waves.none{display:none}.touch #waves svg{display:block;width:24px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.touch #waves b{margin:0;font-size:26px}
+.touch #route{left:122px;right:176px;top:calc(max(16px,env(safe-area-inset-top,0px)) + 9px);width:auto;transform:none}.touch #waves,.mis.touch #waves{display:flex;align-items:center;gap:6px;right:20px;left:auto;top:calc(max(16px,env(safe-area-inset-top,0px)) + 52px);transform:none;background:none;padding:0}.touch #waves[hidden],.touch #waves.none{display:none}.touch #waves svg{display:block;width:24px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.touch #waves b{margin:0;font-size:26px}
 .touch #pop{top:17%;font-size:clamp(27px,7.6vw,38px);padding:0 16px}.touch #pop small{font-size:20px}.mis.touch #pop span{-webkit-text-stroke-width:6px}
 .touch #hint,.touch.foil #hint,.mis.touch #hint{left:50%;right:auto;top:17%;bottom:auto;transform:translateX(-50%);max-width:88vw;width:max-content;font-size:17px;padding:7px 14px;text-align:center;border-width:2px;box-shadow:none}.touch #hint.wait{opacity:0}
 .touch #dare,.touch.sea #dare{left:50%;right:auto;top:17%;transform:translateX(-50%);max-width:88vw;width:max-content;transition:opacity .35s}.touch #dare.seen{opacity:0}.touch #pop:not(:empty)~#dare{margin-top:0}
@@ -131,6 +131,10 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 @media(max-width:820px){.mis.touch #over{background:#160b3acc}}
 @media(max-height:480px){.touch #pop,.touch #hint,.touch #dare,.touch.sea #dare,.touch.foil #hint,.mis.touch #hint{top:15%}.touch #tow{top:calc(15% + 46px)}.touch #pJump{bottom:18px}.touch #pStall{bottom:108px}.touch #pTuck{bottom:16px}}
 #bSkip{display:none}.intro #bSkip{display:block;position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));background:#05222f73;padding:0 18px;border-radius:8px}.intro #hud .tl,.intro #hud .tr,.intro #hud .bl,.intro #route,.intro #waves,.intro #map,.intro #dare,.intro #pTuck,.intro #pStall,.aboard #pJump,.intro #edge{display:none!important}.intro #hud::before{opacity:.5}
+/* one mute button for every screen, always in the same corner. Whatever used to sit there moves over by its width */
+#bSnd{-webkit-tap-highlight-color:transparent;--e:max(20px,env(safe-area-inset-right,0px));position:fixed;z-index:6;right:var(--e);top:max(16px,env(safe-area-inset-top,0px));color:#fff}#bSnd .off,#bSnd.mute .on{display:none}#bSnd.mute .off{display:inline}#bSnd.mute{color:#ffb4a8}
+#hud .tr,#rep,.intro #bSkip{right:calc(max(20px,env(safe-area-inset-right,0px)) + 48px)!important}#shr{right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
+@media(max-height:480px){#over .in{padding-right:calc(max(20px,env(safe-area-inset-right,0px)) + 58px)}}
 </style>
 </head>
 <body>
@@ -141,7 +145,6 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
   <div id="waves" hidden><b>0</b><svg viewBox="0 0 24 14" aria-hidden="true"><path d="M1 12c5 0 5-9 11-9 4 0 5 4 2 5M1 12h22"/></svg><span> waves jumped</span></div><div id="route"><div class="ln"><i></i></div><svg viewBox="0 0 20 30"><path fill="#fff" d="M3 29h14l-2-12H5z"/><path fill="#d9301f" d="M5 16h10V9H5zM7 8h6l-3-5z"/></svg></div>
   <div class="tr">
     <button class="ic" id="bCam" title="Camera (C)" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
-    <button class="ic" id="bSnd" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wv" d="M16 9q2 3 0 6M19 6q4 6 0 12"/></svg></button>
     <button class="ic" id="bPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
   <button id="bSkip">Skip</button><div id="pop" aria-live="polite"></div>
@@ -205,6 +208,8 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
   <button id="pSave" hidden>Save photo</button><button id="pDone">Done</button></div></section>
 
 <section id="replay" class="layer"><div id="rep"><button id="rAng" title="Change angle (C)">Angle: auto</button><button id="rEnd" title="Close (Esc)">Close replay</button></div></section>
+
+<button class="ic" id="bSnd" type="button" title="Mute (M)" aria-label="Mute sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 9q2 3 0 6M19 6q4 6 0 12"/><path class="off" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg></button>
 
 <section id="load" class="layer on"><h2>Nazaré</h2><p id="loadT">Waiting for the set</p><div id="bar"><i></i></div></section>
 

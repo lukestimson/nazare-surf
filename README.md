@@ -31,7 +31,7 @@ The Fort of São Miguel Arcanjo, its red lantern and the cliffs under it are mod
   - **21 to 70:** cells of the web open into the drawn world and close again as you ride.
   - **71 to 100:** mostly ink, then all of it.
 
-At the top you ride as Overprint, an original masked surfer in a mint visor and a striped scarf. Paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
+At the top you ride as Overprint, an original masked surfer in a mint visor. Paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
 
 Set it on the title screen, drag it on the pause screen, or press comma and period while you ride. It works with every ride, swell, light and water setting. The higher settings contain flashing frames, which are switched off when your system asks for reduced motion. The characters, art and sound are original, and the game is not connected with any film or comic publisher.
 
