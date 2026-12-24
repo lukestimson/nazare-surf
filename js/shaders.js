@@ -373,6 +373,9 @@ uniform float uFlap;
 #ifdef USE_INSTANCING
 attribute vec3 icol;
 #endif
+#ifdef BTEX
+attribute vec4 buv; varying vec4 vB4;
+#endif
 #ifdef STONE
 attribute vec3 aS; varying vec3 vS;
 #endif
@@ -395,6 +398,9 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vX=vec2(1.,0.);
    vC=pt<.5?icol:pt<1.5?icol2:pt<2.5?sk:pt<3.5?hr:pt<4.5?mix(vec3(.03),vec3(.55),step(.72,ih.x)):pt<5.5?vec3(.012):pt<6.5?hr:pt<8.5?mix(icol2*.8,vec3(.45,.06,.04),step(.6,ih.x)):pt<9.5?mix(vec3(.02,.025,.03),vec3(.20,.05,.02),step(.7,ih.y)):icol*.55; vX=vec2(pt,p.y); }
 #else
  vC=color*uTint;
+#ifdef BTEX
+ vB4=buv;
+#endif
 #endif
 #ifdef STONE
  vS=aS;
@@ -417,7 +423,11 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vX=vec2(1.,0.);
 #endif
  vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w; }`;
   const solidF = common + wave + `
-varying vec3 vP,vN,vC,vL; varying vec2 vX; uniform vec3 uScatS; uniform float uGloss, uRock, uEmit, uWet, uGhost, uVar, uEcho, uBrk, uFlk;
+varying vec3 vP,vN,vC,vL; varying vec2 vX; uniform vec3 uTint;
+#ifdef BTEX
+uniform sampler2D uBt; varying vec4 vB4;
+#endif
+uniform vec3 uScatS; uniform float uGloss, uRock, uEmit, uWet, uGhost, uVar, uEcho, uBrk, uFlk;
 #ifdef STONE
 varying vec3 vS; uniform vec4 uLan; uniform vec2 uPlan[8]; uniform float uTop; float gEdge;
 /* the fort. vS: metres along the wall, what it is made of, length of the wall */
@@ -442,6 +452,13 @@ vec3 stone(vec3 C,inout vec3 N,inout float shade){
   float tp=mod(y,1e3), run=smoothstep(.46,.78,w2.b*.75+w.r*.30)*exp(-max(uTop-1.9-y,0.)/3.6)*step(y,uTop-1.6); float side=smoothstep(.1,-.7,N.z); C*=mix(vec3(1.),vec3(.36,.345,.32),run*(.62+.30*side)); C*=mix(vec3(1.),vec3(.47,.45,.41),smoothstep(uTop-1.9,uTop+.3,y)*smoothstep(.40,.62,w.b+.12*side)*.75); C*=mix(.55,1.,smoothstep(-1.,2.6,y+w.g*2.)); C*=mix(1.,.80,side);
   return C; }
 #endif
+#ifdef SKIN
+uniform float uKit; uniform vec3 uKa,uKb,uKs,uKh,uKc,uKi;
+/* flat colours of a character's kit. a wetsuit, b its panels or the shorts, s skin, h helmet, hair or cap, c the tee, i hair under a cap */
+vec3 kitc(vec3 q,float pt){ float ax=abs(q.x);
+  if(pt<.5){ if(uKit>2.5) return uKs; if(uKit>1.5) return mix(uKa,uKb,step(1.375,q.y+.10*ax)*step(ax,.41)); float p=step(.29,ax)*step(ax,.45)*step(1.,q.y)+step(abs(q.z+.012+.02*sin(q.y*6.)),.020)*step(q.y,.96); return mix(uKa,uKb,min(p,1.)); }
+  if(pt>6.5) return uKc; if(pt<1.5) return uAcc; if(pt<2.5) return uKs; if(pt<3.5) return uKh; if(pt<4.5) return uKit>2.5?mix(vec3(.80),vec3(.03),step(.045,q.y)*step(q.y,.115)):vec3(.010); return pt<5.5?uKb:uKi; }
+#endif
 /* Overprint's suit: ultramarine, a cream shell, one wide mint visor, and a wave of orange that wraps the body off register */
 vec3 suit(vec3 q,float pt,float vr){ float ax=abs(q.x); vec3 blue=vec3(.006,.115,.085), cream=vec3(1.,.90,.72), org=vec3(1.,.20,.035), mint=vec3(.12,.95,.62), ink=vec3(.012,.006,.045); vec3 c=blue;
   float wv=q.y-1.02-.16*sin(q.x*7.+q.z*5.+.6), bandA=step(abs(wv),.052), bandB=step(abs(wv+.095),.018), leg=step(q.y,.98)*step(abs(fract((q.y+q.x*.5+q.z*.6)*2.1)-.5),.085), arm=step(1.,q.y)*step(.30,ax)*step(abs(fract((ax+q.z*.5)*5.2)-.5),.13);
@@ -463,17 +480,27 @@ vec3 suit(vec3 q,float pt,float vr){ float ax=abs(q.x); vec3 blue=vec3(.006,.115
   return c; }
 void main(){
   vec3 N=normalize(vN),V=normalize(uCam-vP); if(!gl_FrontFacing) N=-N; vec3 C=vC; float glo=uGloss, ao=1.; bool uw=lensUnder(-V)>.5;
+#ifdef BTEX
+  if(vB4.w>.5) C=texture2D(uBt,vec2(vB4.x,(clamp(vB4.y*.5+.5,.008,.992)+step(0.,vB4.z))*.5)).rgb*uTint;
+#endif
 #ifdef SKIN
-  ao=vX.x; { float pt=vX.y; vec3 q=vL; float ax=abs(q.x);
+  ao=vX.x; { float pt=vX.y; vec3 q=vL; float ax=abs(q.x); if(uKit>.5) C=kitc(q,pt); vec3 bc=C;
     vec4 w1=texture2D(uFoam,vec2(q.x+q.z*.7,q.y*1.7)*1.1), w2=texture2D(uFoam,vec2(q.z-q.x*.6,q.y*.8)*3.7+.3);
-    if(pt<.5){                                    // neoprene: panels, glued seams, creases at the joints, water sheen
+    if(uKit>2.5&&(pt<1.5||pt>4.5)){                // cotton, skin, board shorts and short hair
+      bool cl=pt>4.5; if(pt>5.5&&pt<6.5){ float s=texture2D(uFoam,vec2(q.x*9.+q.z*7.,q.y*3.)).g; C*=.55+.9*s; N=normalize(N+(vec3(w2.g,s,w2.b)-.5)*.6); glo=.10; }
+      else if(cl){ float f=sin(q.y*34.+w1.b*9.+q.z*13.)*.5+.5; N=normalize(N+vec3(w1.g-.5,(f-.5)*.35,w1.b-.5)*.55); C*=.80+.22*f+.12*w2.g; glo=.03;
+        if(pt>6.5){ float r=length(vec2(q.x,(q.y-1.30)*1.05)); float on=step(.02,q.z); C=mix(C,vec3(.95,.30,.07),on*(1.-smoothstep(.052,.055,r))*step(1.285,q.y)); C=mix(C,vec3(.04,.20,.45),on*step(abs(q.y-1.262+.010*sin(q.x*60.)),.006)*step(ax,.075)); float cl2=length(vec3(q.x,(q.y-1.548)*1.02,q.z-.010)); C*=1.-.16*smoothstep(.086,.083,cl2); C*=1.-.35*smoothstep(.0022,.0,abs(cl2-.086)); C*=1.-.3*smoothstep(.0022,.0,abs(q.y-.913)); }
+        else { C=mix(C,uKc,step(abs(ax-.150-.02*q.y),.010)*step(q.y,.96)); C=mix(C,uKc,step(abs(q.y-.995),.012)); C=mix(C,vec3(.85),step(ax,.006)*step(.90,q.y)*step(.05,q.z)); } }
+      else { C*=.88+.26*w2.g; C=mix(C,C*vec3(1.10,.82,.76),smoothstep(.05,.0,abs(q.y-.525))*.35+smoothstep(.05,.0,abs(ax-.43))*step(1.,q.y)*.35); glo=.12; }
+    }
+    else if(pt<.5){                                    // neoprene: panels, glued seams, creases at the joints, water sheen
       float knee=exp(-pow((q.y-.525)/.10,2.)), elb=exp(-pow((ax-.43)/.09,2.))*step(1.,q.y), waist=exp(-pow((q.y-1.10)/.09,2.))*step(ax,.2);
       float cr=sin(q.y*150.+w1.b*16.+q.z*20.)*.5+.5; float cre=(knee*.8+elb*.8+waist)*cr;
       N=normalize(N+vec3(w2.g-.5,(w1.b-.5)*1.2+(cr-.5)*(knee+elb+waist)*.55,w2.b-.5)*.30);
       float seam=0.; seam=max(seam,1.-smoothstep(.002,.006,abs(q.z+.012+.02*sin(q.y*7.)))*1.); seam*=step(q.y,1.02)+step(.24,ax);
       seam=max(seam,1.-smoothstep(.002,.005,abs(q.y-.66-.05*q.z*9.))); seam=max(seam,1.-smoothstep(.002,.005,abs(q.y-.40)));
       float pad=smoothstep(.02,.035,q.z)*smoothstep(.41,.43,q.y)*(1.-smoothstep(.62,.64,q.y));
-      C=mix(C,C*1.9+.004,pad); C=mix(C,vC*3.2+.012,seam*.55); C*=1.-.35*cre;
+      C=mix(C,C*1.9+.004,pad); C=mix(C,bc*3.2+.012,seam*.55); C*=1.-.35*cre;
       float cuff=smoothstep(.595,.600,ax)*(1.-smoothstep(.612,.617,ax))*step(1.,q.y); C=mix(C,uAcc,cuff+smoothstep(.33,.335,ax)*(1.-smoothstep(.36,.365,ax))*step(1.,q.y));
       glo=.08+.15*smoothstep(.45,.75,w1.b);
     } else if(pt<1.5){                            // inflation vest: quilted panels, zip, buckled straps, pull tabs
@@ -484,7 +511,11 @@ void main(){
       float mark=step(q.z,0.)*(1.-smoothstep(.058,.062,length(vec2(q.x,(q.y-1.35)*1.))));
       C=mix(C,vec3(.80),mark*step(.0,sin((q.x+q.y)*90.))*.9);
     } else if(pt<2.5){ C*=.86+.3*w2.g; C=mix(C,C*vec3(1.12,.80,.74),smoothstep(.025,.0,abs(q.y-1.632))*step(.07,q.z)*.6+smoothstep(.02,.0,length(q-vec3(0.,1.672,.108)))*.4);
-      float eye=1.-smoothstep(.005,.009,length(vec2(ax-.031,(q.y-1.692)*1.5))); C=mix(C,vec3(.03,.025,.02),eye*step(.06,q.z)); glo=.10; }
+      vec2 e=vec2(ax-.031,q.y-1.6925); float fz=step(.055,q.z), lid=.0072*(1.-pow(min(abs(e.x)/.0150,1.),2.)), in1=(1.-smoothstep(-.0010,.0008,abs(e.y)-lid))*fz, rim=(1.-smoothstep(.0004,.0026,abs(e.y-lid)))*step(abs(e.x),.0155)*fz; C=mix(C,C*.55,(1.-smoothstep(.010,.021,length(e*vec2(.8,1.3))))*fz*.55);
+      vec3 ey=mix(vec3(.50,.47,.44),uKit>1.5&&uKit<2.5?vec3(.05,.10,.10):vec3(.050,.024,.010),1.-smoothstep(.0052,.0066,length(e))); ey=mix(ey,vec3(.004),1.-smoothstep(.0022,.0032,length(e))); ey=mix(ey,vec3(1.),1.-smoothstep(.0008,.0016,length(vec2(q.x-sign(q.x)*.031+.0022,e.y-.0026)))); C=mix(C,ey,in1); C=mix(C,vec3(.018,.012,.010),rim);
+      float bw=(1.-smoothstep(.0022,.0048,abs(q.y-1.7145-.10*(ax-.022)*step(ax,.036)+.30*max(ax-.036,0.))))*smoothstep(.012,.017,ax)*(1.-smoothstep(.046,.054,ax))*step(.045,q.z); C=mix(C,uKit>2.5?uKi*.55:uKit>1.5?uKh*.30:vec3(.022,.014,.010),bw*(.65+.35*w2.g)); glo=.13; }
+    else if(pt<3.5&&uKit>1.5){ if(uKit<2.5){ float an=atan(q.x,q.z+.02)+q.y*1.2+(w1.g-.5)*.5, s=texture2D(uFoam,vec2(an*1.3,q.y*.7)).g, s2=texture2D(uFoam,vec2(an*5.1,q.y*1.4+.3)).b; C*=.36+.80*s+.62*s2; C=mix(C,C*vec3(.50,.40,.30),smoothstep(1.72,1.62,q.y)*.6+smoothstep(.55,.25,ao)*.4); N=normalize(N+vec3((s2-.5)*cos(an),(s-.5)*.4,-(s2-.5)*sin(an))*.55); glo=.14; }
+      else { float an=atan(q.z,q.x), pn=1.-smoothstep(.0,.05,abs(fract(an/1.0472)-.5)*1.0472); C*=.86+.2*w2.g; C*=1.-.35*pn*step(1.735,q.y); C=mix(C,uAcc,step(length(q-vec3(0.,1.826,-.010)),.012)); float ar=length(vec2(q.x,q.y-1.750)); C=mix(C,uKi*.55,step(.0,q.z)*step(1.755,q.y)*(1.-smoothstep(.028,.030,ar))); C*=1.-.4*step(.0,q.z)*(1.-smoothstep(.0,.003,abs(ar-.031))); glo=.05; } }
     else if(pt<3.5){ float st=1.-smoothstep(.013,.016,abs(q.x)); st=max(st,(1.-smoothstep(.004,.007,abs(ax-.026)))); C=mix(C,uAcc,st*step(1.70,q.y)); glo=.6; float vent=(1.-smoothstep(.006,.009,length(vec2(q.z-.0,(q.y-1.75)))))*step(.05,ax)+(1.-smoothstep(.006,.009,length(vec2(q.z+.035,(q.y-1.745)))))*step(.05,ax); C=mix(C,vec3(.02),vent); }
     else { glo=.35; C=mix(C,uAcc*.6,(1.-smoothstep(.004,.007,abs(q.y-.030)))); }
     C*=mix(.72,1.,ao);
@@ -539,7 +570,7 @@ void main(){
     vec3 L=normalize(vec3(uSun.x,max(uSun.y,.35),uSun.z)); float dl=dot(N,L), hem=.5+.5*N.y, D=length(uCam-vP), lv=.34+.42*dl*mix(.55,1.,sh)+.26*hem, id=.05; vec3 K=C;
 #ifdef SKIN
     if(uBrk>.01){ float bk=hs(vec2(floor(vL.y*26.),floor(uSt*12.))); if(bk<uBrk*1.05) discard; }
-    ao=mix(.6,1.,vX.x); K=suit(vL,vX.y,uVar); if(uVar>4.5&&uVar<5.5) lv=clamp(lv+.30,.6,.90); lv=lv*ao+.10; id=.42+vX.y*.03;
+    ao=mix(.6,1.,vX.x); K=uKit>.5?kitc(vL,vX.y)*1.5+.012:suit(vL,vX.y,uVar); if(uKit>.5&&vX.y>1.5&&vX.y<2.5) K*=1.-.93*step(length(vec2(abs(vL.x)-.031,(vL.y-1.692)*1.3)),.0085)*step(.055,vL.z); if(uVar>4.5&&uVar<5.5) lv=clamp(lv+.30,.6,.90); lv=lv*ao+.10; id=.42+vX.y*.03;
     if(uEcho>-.5){ vec3 e=pal(uEcho); float t=dotz(.62,120.,.6); if(t<.5) discard; gl_FragColor=vec4(fogMix(e,vP,uCam),.4+inkD(D)); return; }   // the prints you leave hanging behind you
 #else
 #ifdef MANTA

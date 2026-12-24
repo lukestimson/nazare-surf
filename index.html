@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--glow);outline-o
 fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0e2;margin-bottom:4px}
 .seg{display:flex;gap:2px}.seg button{background:#ffffff1c;padding:0 13px;border-radius:0;white-space:nowrap}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .seg button:hover{background:#ffffff33}.seg button[aria-pressed=true]{background:var(--foam);color:#06222e}
-.sw{display:flex;gap:6px}.sw button{width:44px;padding:0;border-radius:50%;border:3px solid #ffffff40}.sw button[aria-pressed=true]{border-color:#fff}
+#bWho{background:#ffffff1c;padding:0 18px;white-space:nowrap}#bWho:hover{background:#ffffff33}
 .best{margin-left:auto;text-align:right;font-size:15px}.best b{font:600 30px/1 "Barlow Condensed";display:block}
 
 #hud .tl{position:absolute;left:var(--pad);top:max(16px,env(safe-area-inset-top,0px));text-shadow:0 1px 10px #0229}
@@ -135,6 +135,16 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 #bSnd{-webkit-tap-highlight-color:transparent;--e:max(20px,env(safe-area-inset-right,0px));position:fixed;z-index:6;right:var(--e);top:max(16px,env(safe-area-inset-top,0px));color:#fff}#bSnd .off,#bSnd.mute .on{display:none}#bSnd.mute .off{display:inline}#bSnd.mute{color:#ffb4a8}
 #hud .tr,#rep,.intro #bSkip{right:calc(max(20px,env(safe-area-inset-right,0px)) + 48px)!important}#shr{right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
 @media(max-height:480px){#over .in{padding-right:calc(max(20px,env(safe-area-inset-right,0px)) + 58px)}}
+/* change your character: words on the left (under them on a phone), the surfer on the ledge beside it */
+#who{background:linear-gradient(90deg,#05222fe8,#05222fb8 30%,#05222f00 56%)}#who .in{box-sizing:border-box;position:absolute;left:0;top:0;bottom:0;width:min(520px,46vw);padding:max(20px,env(safe-area-inset-top,0px)) 10px max(20px,env(safe-area-inset-bottom,0px)) var(--pad);display:flex;flex-direction:column;justify-content:center;gap:18px;overflow-y:auto;scrollbar-width:none}
+#who h2{font-size:clamp(38px,4.6vw,66px);font-weight:700;line-height:.92;margin:0;text-wrap:balance}#who p{margin:0;font-size:17px;color:#cfe0e2}#who .wh{display:grid;gap:8px}#wPerk{color:#8ff0e2!important}#wPerk:empty{display:none}
+#wBoards{display:flex;flex-wrap:wrap;gap:8px}#wBoards button{display:grid;justify-items:start;gap:0 8px;padding:9px 12px 8px;background:#ffffff14;border:2px solid transparent;min-width:112px;text-align:left}#wBoards button:hover{background:#ffffff2b}#wBoards button[aria-pressed=true]{border-color:var(--foam);background:#ffffff26}#wBoards svg{width:74px;height:32px;margin-left:-3px}#wBoards b{font-weight:600;font-size:16px;line-height:1.2;white-space:nowrap}#wBoards i{font-style:normal;font-size:14px;color:#cfe0e2;line-height:1.2}
+#wStats{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;max-width:400px}#wStats div{display:flex;align-items:center;justify-content:space-between;gap:10px}#wStats dt{font-size:15px}#wStats dd{margin:0;display:flex;gap:3px}#wStats i,#wStats s{width:16px;height:7px;border-radius:2px;background:var(--glow)}#wStats s{background:#ffffff2e}
+#who small{font-size:13px;color:#a9c0c4}#who .go{min-height:56px;font-size:24px;padding:0 26px}#who .row{gap:10px}
+.mis #who{background:linear-gradient(90deg,#160b3af0,#160b3ac4 30%,#160b3a00 56%)}.mis #wBoards button,.mis #bWho{border-radius:2px;border:2px solid #fff4dc55}.mis #wBoards button[aria-pressed=true]{border-color:#ffe23d}.mis #wStats i{background:#ffe23d;border-radius:0}.mis #wStats s{border-radius:0}.mis #wPerk{color:#ffe27a!important}.mis #who h2{font-family:Bangers,Impact,sans-serif;font-weight:400;letter-spacing:.02em}
+@media(max-aspect-ratio:9/10){#who{background:linear-gradient(180deg,#05222f00 34%,#05222fd9 52%,#05222ff7 66%)!important}.mis #who{background:linear-gradient(180deg,#160b3a00 34%,#160b3ad9 52%,#160b3af7 66%)!important}#who .in{top:auto;width:100%;max-height:60%;justify-content:flex-start;gap:12px;padding:0 var(--pad) max(16px,env(safe-area-inset-bottom,0px))}#wTabs button{flex:1;padding:0 4px}#who h2{font-size:34px}#who .wh{gap:3px}#wBoards{flex-wrap:nowrap;gap:6px}#wBoards button{flex:1 1 0;min-width:0;padding:6px 7px}#wBoards svg{width:100%;max-width:74px;height:28px;margin-left:0}#wBoards b{font-size:14px;white-space:normal;line-height:1.1}#wBoards i{font-size:13px}#wStats{max-width:none;gap:4px 22px}#who .row{flex-wrap:nowrap}#who .go{flex:1;width:auto}}
+@media(max-height:480px){#who .in{gap:9px;width:min(430px,54vw);justify-content:flex-start;padding-top:12px}#who h2{font-size:30px}#who p{font-size:15px}#who .wh{gap:2px}#wBoards button{padding:4px 9px;min-width:0}#wBoards svg{height:24px}#wBoards b{font-size:14px}#wBoards i{display:none}#who .go{min-height:46px;font-size:20px}#wStats{gap:3px 20px}#wStats dt{font-size:14px}}
+.touch #wPerk,.touch #wFan{font-size:13px}@media(max-width:480px) and (max-height:700px){#who .in{gap:8px!important;padding-bottom:10px!important}#who h2{font-size:30px}#who .go{min-height:50px}}.touch .opts .fc{order:1}@media(max-width:480px){.touch .opts .fc,.touch #bWho{width:100%}}@media(max-height:480px){.touch .opts .f1{width:auto}}
 </style>
 </head>
 <body>
@@ -171,13 +181,22 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
       <fieldset class="ext"><legend>Water</legend><div class="seg" id="oWater"></div></fieldset>
       <fieldset class="ext"><legend>Light</legend><div class="seg" id="oLight"></div></fieldset>
       <fieldset class="f1"><legend>Ride</legend><div class="seg" id="oMode"></div></fieldset>
-      <fieldset class="ext"><legend>Board</legend><div class="sw" id="oBoard"></div></fieldset>
+      <fieldset class="fc"><legend id="whoN">The Local</legend><button type="button" id="bWho">Change Your Character</button></fieldset>
       <fieldset class="ext"><legend>Logbook</legend><div class="seg"><button type="button" id="bBook">Medals, secrets <b id="bookN">0 of 12</b></button></div></fieldset>
       <fieldset class="ext"><legend>Picture</legend><div class="seg" id="oQual"></div></fieldset>
       <button type="button" id="bMore" aria-expanded="false">More</button><div class="best"><span id="bestL">Best ride</span><b id="bestV">None yet</b></div>
     </div>
   </div>
 </section>
+
+<section id="who" class="layer" aria-label="Change your character"><div class="in">
+  <div class="seg" id="wTabs" role="group" aria-label="Characters"></div>
+  <div class="wh"><h2 id="wName"></h2><p id="wLine"></p></div>
+  <div id="wBoards" role="group" aria-label="Boards"></div>
+  <dl id="wStats"></dl><p id="wPerk"></p>
+  <div class="row"><button class="go" id="bWhoGo">Ride as The Local</button><button id="bWhoX">Back</button></div>
+  <small id="wFan">Fan tribute. They have no part in this game.</small>
+</div></section>
 
 <section id="over" class="layer">
   <div class="in">
@@ -198,7 +217,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 </div></section>
 
 <section id="book" class="layer"><div class="in">
-  <h2>Logbook</h2><div class="lb"><div><h3>Medals</h3><table id="medT"></table></div><div><h3>Your records</h3><div class="stats" id="life"></div></div></div><h3>Secrets</h3><p>Twelve things are hiding out here. Six of them earn a gold board.</p><ul id="bookL"></ul>
+  <h2>Logbook</h2><div class="lb"><div><h3>Medals</h3><table id="medT"></table></div><div><h3>Your records</h3><div class="stats" id="life"></div></div></div><h3>Secrets</h3><p>Twelve things are hiding out here. Six of them earn every character a gold board.</p><ul id="bookL"></ul>
   <div class="row"><button class="go" id="bBookX">Close</button></div>
 </div></section>
 
@@ -219,6 +238,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 <script src="js/shaders.js"></script>
 <script src="js/fort.js"></script>
 <script src="js/models.js"></script>
+<script src="js/riders.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 </body>

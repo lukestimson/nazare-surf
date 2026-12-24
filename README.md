@@ -23,6 +23,21 @@ The game opens on Lighthouse, 60 ft, glassy water and the real look. From there,
 
 The Fort of São Miguel Arcanjo, its red lantern and the cliffs under it are modelled on photographs of the real place. The people on the terrace follow you with their eyes, film you, and jump about when you land something big.
 
+## Characters
+
+![The four characters on the ledge with their boards, a wave breaking behind them](docs/characters.jpg)
+
+Press **Change Your Character** on the title screen. Left and right change the surfer, up and down change the board, and you can drag to turn them round. Each board has its own shape, speed, turning, hold in the barrel and height in the air.
+
+| Character | Boards | Extra |
+|---|---|---|
+| The Local | Red, Yellow, Sea Glass, Night | None. Good at everything |
+| Kai Lenny | Jaws Tow, Air Tow, Downwinder | Foil battery lasts longer |
+| John John Florence | Pipe Pin, Title Board, Big Day Gun | Steadier in the barrel |
+| Danny Duncan | Skate Deck, Soft Top, Front Door | Spins faster in the air |
+
+The three named characters are a fan tribute. Kai Lenny, John John Florence and Danny Duncan have no part in this game and have not endorsed it. Their faces are generic, their boards and ratings are invented for the game, and no logos are used.
+
 ## Two looks
 
 - **Real:** the Atlantic, as close to a photograph as the browser allows.
@@ -31,9 +46,9 @@ The Fort of São Miguel Arcanjo, its red lantern and the cliffs under it are mod
   - **21 to 70:** cells of the web open into the drawn world and close again as you ride.
   - **71 to 100:** mostly ink, then all of it.
 
-At the top you ride as Overprint, an original masked surfer in a mint visor. Paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
+At the top The Local becomes Overprint, an original masked surfer in a mint visor. The other characters keep their own kit, drawn in ink. Paper birds flicker in and out, and the inside of the barrel tears open into the Slip, the space between prints. Stay in a barrel, or fly through a doorway in Free world, and the whole world is reprinted. There are six prints and a beat that is generated as you ride. Three original surfers from other presses drop in beside you: Grain, a woodcut; Pane, leaded glass; and Stitch, sewn onto linen.
 
-Set it on the title screen, drag it on the pause screen, or press comma and period while you ride. It works with every ride, swell, light and water setting. The higher settings contain flashing frames, which are switched off when your system asks for reduced motion. The characters, art and sound are original, and the game is not connected with any film or comic publisher.
+Set it on the title screen, drag it on the pause screen, or press comma and period while you ride. It works with every ride, swell, light and water setting. The higher settings contain flashing frames, which are switched off when your system asks for reduced motion. The Spidey-Verse characters, art and sound are original, and the game is not connected with any film or comic publisher.
 
 It runs in the browser with WebGL 2. There is no build step. On a phone the controls are touch, the labels turn into icons after your first few rides, and only one message shows at a time.
 
@@ -45,7 +60,7 @@ In the Lighthouse ride the wave eases a little after several wipeouts in a row, 
 
 ## Secrets
 
-Twelve things are hidden across the rides. The logbook on the title and pause screens keeps count and gives a hint for each one. Six of them earn a gold board.
+Twelve things are hidden across the rides. The logbook on the title and pause screens keeps count and gives a hint for each one. Six of them earn every character a gold board.
 
 ## Run it
 
@@ -91,6 +106,7 @@ Touch controls and gamepads are supported.
 | `js/wave.js` | The wave shape shared by the graphics and the physics |
 | `js/shaders.js` | Water, whitewater, mist, sky, underwater, post effects and the Spidey-Verse look |
 | `js/models.js` | Surfer, boards, foil, ski, headland, manta rays and gulls, built in code |
+| `js/riders.js` | The characters, their boards, and what each board does to the ride |
 | `js/fort.js` | The fort, its lantern, the cars and the crowd |
 | `js/audio.js` | Synthesized sound |
 | `js/game.js` | Game loop, physics, scoring, cameras, replay, menus |
