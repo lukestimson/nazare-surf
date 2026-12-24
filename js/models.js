@@ -106,7 +106,8 @@ const Models = (() => {
     const m = g.userData.m, BM = g.userData.bones, U = p.up, c = p.crouch, tn = p.turn, ld = p.lead || 0, t = p.t || 0, air = p.air || 0, set = (i, o, y, z) => { frameM(BM[i], o, y, z).multiply(REST[i]); };
     const n1 = Math.sin(t * 1.7) * .6 + Math.sin(t * 2.9 + 1) * .4, n2 = Math.sin(t * 1.3 + 2) * .6 + Math.sin(t * 3.7) * .4;     // never quite still
     J.Fx.set(1, 0, 0).addScaledVector(U, -U.x).normalize(); J.Fz.crossVectors(J.Fx, U).normalize(); const { Fx, Fz } = J;
-    if (p.sit) { J.hip.set(-.12, .92, 0); J.sp.copy(U).addScaledVector(Fx, .22).normalize(); J.s2.copy(U).addScaledVector(Fx, .55).normalize(); J.S1.copy(Fz).multiplyScalar(-1); J.S2.copy(J.S1); }
+    const B = p.body; if (B) { J.hip.fromArray(B.hip); J.sp.fromArray(B.sp).normalize(); J.s2.fromArray(B.s2).normalize(); J.S1.set(0, 0, -1); J.S2.fromArray(B.sh || [0, 0, -1]).normalize(); }
+    else if (p.sit) { J.hip.set(-.12, .92, 0); J.sp.copy(U).addScaledVector(Fx, .22).normalize(); J.s2.copy(U).addScaledVector(Fx, .55).normalize(); J.S1.copy(Fz).multiplyScalar(-1); J.S2.copy(J.S1); }
     else {
       J.hip.set(-.03, .12, 0).addScaledVector(U, .86 - .43 * c).addScaledVector(Fz, -.06 - .20 * c + tn * .11).addScaledVector(Fx, -.07 + p.tuck * .06 - p.stall * .10 + n1 * .008);
       J.sp.copy(U).addScaledVector(Fz, .30 + .40 * c + tn * (tn > 0 ? -.12 : .16)).addScaledVector(Fx, .10 + .24 * p.tuck - .14 * p.stall).normalize();
@@ -116,20 +117,20 @@ const Models = (() => {
     const third = (o, s, y) => { o.crossVectors(s, y).normalize(); }; third(J.pz, J.S1, J.sp); third(J.cz, J.S2, J.s2); set(0, J.hip, J.sp, J.pz);
     J.ch.copy(J.hip).addScaledVector(J.sp, .225); set(1, J.ch, J.s2, J.cz); J.nk.copy(J.ch).addScaledVector(J.s2, .37);
     J.px.crossVectors(J.sp, J.pz).normalize(); J.cx.crossVectors(J.s2, J.cz).normalize();
-    { const z = J.z.copy(Fx).addScaledVector(Fz, .16 + ld * .55).addScaledVector(U, -.10 + .05 * n1).normalize(), y = J.k.copy(U).multiplyScalar(.75).addScaledVector(J.s2, .35); set(2, J.nk, y, z); m.head.position.copy(J.nk).addScaledVector(U, .14); }
+    { const z = J.z.copy(Fx).addScaledVector(Fz, .16 + ld * .55).addScaledVector(U, -.10 + .05 * n1).normalize(), y = J.k.copy(U).multiplyScalar(.75).addScaledVector(J.s2, .35); if (B) { z.fromArray(B.look).normalize(); y.set(0, 1, 0).addScaledVector(J.s2, .3); } set(2, J.nk, y, z); m.head.position.copy(J.nk).addScaledVector(U, .14); }
     for (const f of [1, -1]) {
       const q = f > 0 ? 9 : 12, root = J.r.copy(J.hip).addScaledVector(J.px, f * HP[0]);
-      const foot = J.t, toe = J.f; if (p.sit) { foot.set(.12, .46, f * -.30); toe.set(1, 0, 0); } else { foot.set(f * .37 - .03, .160, -.055); const a = f > 0 ? .72 : -.02; toe.set(Math.sin(a), 0, Math.cos(a)); }
-      const pole = p.sit ? J.e.set(1, .5, f * -.35) : f > 0 ? J.e.copy(Fz).addScaledVector(Fx, .80 + .1 * tn) : J.e.copy(Fz).addScaledVector(Fx, .42 + .45 * c - .1 * tn);    // back knee tucks in behind the front one
-      ik(root, foot, L.thigh, L.calf, pole, _kn, _en, J.o); set(q, root, J.h.subVectors(_kn, root), J.o); set(q + 1, _kn, J.h.subVectors(_en, _kn), J.o); set(q + 2, _en, J.h.set(0, 1, 0), toe);
+      const bi = f > 0 ? 0 : 1, foot = J.t, toe = J.f; if (B) { foot.fromArray(B.ft[bi]); toe.fromArray(B.toe[bi]).normalize(); } else if (p.sit) { foot.set(.12, .46, f * -.30); toe.set(1, 0, 0); } else { foot.set(f * .37 - .03, .160, -.055); const a = f > 0 ? .72 : -.02; toe.set(Math.sin(a), 0, Math.cos(a)); }
+      const pole = B ? J.e.fromArray(B.kp) : p.sit ? J.e.set(1, .5, f * -.35) : f > 0 ? J.e.copy(Fz).addScaledVector(Fx, .80 + .1 * tn) : J.e.copy(Fz).addScaledVector(Fx, .42 + .45 * c - .1 * tn);    // back knee tucks in behind the front one
+      ik(root, foot, L.thigh, L.calf, pole, _kn, _en, J.o); set(q, root, J.h.subVectors(_kn, root), J.o); set(q + 1, _kn, J.h.subVectors(_en, _kn), J.o); set(q + 2, _en, B ? J.h.fromArray(B.fu) : J.h.set(0, 1, 0), toe);
     }
     for (const f of [1, -1]) {
       const o = f > 0 ? 3 : 6, sh = J.r.copy(J.ch).addScaledVector(J.s2, .235).addScaledVector(J.cx, f * SH[0]).addScaledVector(J.cz, .012), h = J.t;
-      if (p.sit) h.set(.50, 1.08, f * -.30);
+      if (B) h.fromArray(B.hd[f > 0 ? 0 : 1]); else if (p.sit) h.set(.50, 1.08, f * -.30);
       else if (f > 0) h.copy(sh).addScaledVector(Fx, .40 - .06 * p.tuck - .06 * Math.abs(tn)).addScaledVector(Fz, .10 - .16 * tn + .18 * ld).addScaledVector(U, -.17 - .10 * c - .16 * Math.max(0, tn) + .20 * Math.max(0, -tn) + .06 * n1 + p.wob * .28 + air * .16);
       else h.copy(sh).addScaledVector(Fx, -.36 + .24 * p.tuck).addScaledVector(Fz, -.20 + .30 * tn - .12 * ld + .40 * p.stall).addScaledVector(U, -.02 + .16 * Math.max(0, tn) - .20 * Math.max(0, -tn) - .40 * p.stall + .07 * n2 - p.wob * .30 + air * .22 - .16 * p.tuck);
       if (p.grab > 0 && f < 0) h.lerp(J.k.set(.05, .10, .21), p.grab);
-      ik(sh, h, L.up, L.fore, J.e.copy(U).multiplyScalar(-1).addScaledVector(J.cz, -.55).addScaledVector(Fx, -.25 * f), _kn, _en, J.o); J.o.multiplyScalar(-1);
+      ik(sh, h, L.up, L.fore, B ? J.e.fromArray(B.ep[f > 0 ? 0 : 1]) : J.e.copy(U).multiplyScalar(-1).addScaledVector(J.cz, -.55).addScaledVector(Fx, -.25 * f), _kn, _en, J.o); J.o.multiplyScalar(-1);
       set(o, sh, J.h.subVectors(_kn, sh), J.o); set(o + 1, _kn, J.h.subVectors(_en, _kn), J.o); J.h.subVectors(_en, _kn).normalize().addScaledVector(J.o, .22 + .12 * n2); set(o + 2, _en, J.h, J.o); if (f > 0) m.hdF.position.copy(_en).addScaledVector(J.h, .07);
     }
   }
@@ -175,19 +176,17 @@ const Models = (() => {
 
   /* ---- rescue ski ---- */
   function jetski() {
-    const g = new T.Group(), NL = 30, NW = 18, P = [], C = [], I = [], wh = col('#eef1f0'), rd = col('#d3261f'), bk = col('#15181b');
-    for (let i = 0; i <= NL; i++) { const t = i / NL, x = -1.55 + 3.2 * t, w = .60 * Math.pow(1 - Math.pow(Math.max(0, t - .35) / .65, 2.4), .7) + .01, keel = -.25 + .42 * Math.pow(Math.max(0, t - .5) / .5, 2), deck = .30 + .16 * Math.sin(Math.min(1, t * 1.25) * Math.PI) * (t > .3 ? 1 : .45);
-      for (let k = 0; k < NW; k++) { const an = k / NW * 2 * Math.PI, c = Math.cos(an), s = Math.sin(an); const z = Math.sign(c) * Math.pow(Math.abs(c), .7) * w; const y = s > 0 ? .12 + (deck - .12) * Math.pow(s, .6) : .12 + (keel - .12) * -s * 1; P.push(x, y, z * (s > 0 ? 1 - .32 * s : 1)); C.push(...(s < -.15 ? bk : s < .35 ? rd : wh)); } }
-    for (let i = 0; i < NL; i++) for (let k = 0; k < NW; k++) { const p = i * NW + k, q = i * NW + (k + 1) % NW; I.push(p, p + NW, q, q, p + NW, q + NW); }
-    const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(P, 3)); h.setAttribute('color', new T.Float32BufferAttribute(C, 3)); h.setIndex(I); h.computeVertexNormals();
-    const cap = at(paint(new T.SphereGeometry(1, 14, 10), '#15181b'), -1.5, .08, 0, 0, 0, 0, [.12, .22, .52]);
-    const seat = at(paint(new T.SphereGeometry(1, 18, 12), '#1b1f23'), -.35, .52, 0, 0, 0, 0, [.72, .20, .19]);
-    const cowl = at(paint(new T.SphereGeometry(1, 18, 12), '#d3261f'), .58, .52, 0, 0, 0, .35, [.42, .24, .30]);
-    const bar = at(paint(new T.CylinderGeometry(.022, .022, .74, 8), '#101214'), .40, .86, 0, Math.PI / 2, 0, 0);
-    const stem = at(paint(new T.CylinderGeometry(.05, .07, .30, 8), '#101214'), .46, .72, 0, 0, 0, .3);
-    const sled = box(1.35, .10, .95, '#f4d23a', -2.15, .06, 0);
-    const me = new T.Mesh(merge([h, cap, seat, cowl, bar, stem, sled]), mk({ gloss: .7 })); me.frustumCulled = false; g.add(me);
-    const d = rider({ accent: '#f4d23a', helmet: '#d3261f' }); d.position.set(-.05, -.32, 0); g.add(d); poseRider(d, { up: new V3(0, 1, 0), crouch: .5, turn: 0, stall: 0, grab: 0, tuck: 0, wob: 0, sit: 1 }); d.position.y = -.22;
+    const g = new T.Group(), sst = Wave.sst, NL = 40, bits = [];
+    // hull and deck, lofted from the stern to a blunt nose. each band of the section is its own colour
+    const sec = t => { const s = Math.max(0, (t - .42) / .58), w = .58 * Math.sqrt(Math.max(.02, 1 - Math.pow(s, 2.7))) * (.90 + .10 * sst(0, .15, t)), x = -1.52 + 3.22 * t + .10 * s * s, kl = -.26 + .40 * Math.pow(s, 2.6), ch = .06 + .16 * s * s, gw = .20 + .15 * s * s, hood = sst(.50, .66, t), top = Wave.lerp(.30, .66 - .32 * Math.pow(Math.max(0, (t - .60) / .40), 1.5), hood), sw = Wave.lerp(.36, .62 - .10 * s, hood); return [[x, kl, 0], [x, kl + .05, w * .30], [x, ch, w * .93], [x, gw, w * 1.03], [x, gw + .07, w * .97], [x, Wave.lerp(gw + .05, top * .90, hood), w * sw * (.9 + .1 * hood)], [x, top, w * sw * .55 * hood + .001], [x, top + .012 * hood, 0]]; };
+    const bc = ['#16191c', '#16191c', '#c9231b', '#eef0ee', '#eef0ee', '#c9231b', '#c9231b']; for (let k = 0; k < 7; k++) for (const sd of [1, -1]) { const P = [], I = []; for (let i = 0; i <= NL; i++) { const q = sec(i / NL); for (const j of [k, k + 1]) P.push(q[j][0], q[j][1], q[j][2] * sd); } for (let i = 0; i < NL; i++) { const p = i * 2; sd > 0 ? I.push(p, p + 2, p + 1, p + 1, p + 2, p + 3) : I.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); } const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(P, 3)); e.setIndex(I); e.computeVertexNormals(); bits.push(paint(e, bc[k])); }
+    const el = (x, y, z, a, b, c, cl, rz = 0) => at(paint(new T.SphereGeometry(1, 20, 14), cl), x, y, z, 0, 0, rz, [a, b, c]), rd = (a, b, r, cl) => { const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), e = new T.CylinderGeometry(r, r, d.length(), 10, 1); e.applyQuaternion(new T.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); return paint(e.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2), cl); };
+    bits.push(el(-1.50, .06, 0, .10, .22, .50, '#101214'), (() => { const q = new T.Shape(); q.moveTo(-1.30, .26); q.lineTo(-1.32, .40); q.quadraticCurveTo(-1.30, .50, -1.10, .50); q.quadraticCurveTo(-.80, .51, -.62, .45); q.quadraticCurveTo(-.40, .42, -.18, .47); q.quadraticCurveTo(.02, .52, .22, .60); q.lineTo(.26, .30); q.closePath(); const e = new T.ExtrudeGeometry(q, { depth: .20, bevelEnabled: true, bevelSize: .035, bevelThickness: .06, bevelSegments: 4, curveSegments: 6 }); return paint(e.translate(0, 0, -.10), '#1a1d20'); })(), el(.42, .70, 0, .24, .15, .20, '#15181b', -.35), el(.60, .74, 0, .20, .12, .23, '#0c1013', -.75), rd([.36, .88, -.38], [.36, .88, .38], .020, '#0f1113'), rd([.36, .88, -.40], [.35, .88, -.27], .030, '#26292c'), rd([.36, .88, .40], [.35, .88, .27], .030, '#26292c'), rd([.42, .66, 0], [.36, .88, 0], .045, '#0f1113'));
+    for (const sd of [1, -1]) bits.push(el(.56, .84, sd * .32, .035, .055, .085, '#17191b'), rd([.50, .74, sd * .20], [.56, .83, sd * .30], .014, '#17191b'), el(1.36, .40, sd * .24, .12, .035, .07, '#f4f1e2', -.25), el(-1.1, .14, sd * .56, .34, .06, .05, '#101214'));
+    const sh = new T.Shape(), w = .50, a0 = -3.25, a1 = -1.45, r = .26; sh.moveTo(a0 + r, -w); sh.lineTo(a1, -w * .9); sh.lineTo(a1, w * .9); sh.lineTo(a0 + r, w); sh.quadraticCurveTo(a0, w, a0, w - r); sh.lineTo(a0, r - w); sh.quadraticCurveTo(a0, -w, a0 + r, -w);
+    const pad = (d, k, y, c) => { const e = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 6 }); e.rotateX(-Math.PI / 2); e.scale(1, 1, k); return at(paint(e, c), 0, y, 0); }, grip = (x, z, ry) => at(paint(new T.TorusGeometry(.10, .018, 6, 12, Math.PI), '#15171a'), x, .185, z, 0, ry, 0);
+    const me = new T.Mesh(merge([...bits, pad(.10, 1, .02, '#f4d23a'), pad(.02, .72, .13, '#23262a'), ...[-1.72, -2.35, -2.95].flatMap(x => [grip(x, .40, 0), grip(x, -.40, 0)])]), mk({ gloss: .7 })); me.frustumCulled = false; g.add(me);
+    const d = rider({ accent: '#f4d23a', helmet: '#d3261f' }); d.position.set(-.05, -.32, 0); g.add(d); poseRider(d, { up: new V3(0, 1, 0), crouch: .5, turn: 0, stall: 0, grab: 0, tuck: 0, wob: 0, sit: 1 }); d.position.y = -.22; g.userData.driver = d;
     return g;
   }
 
@@ -195,7 +194,7 @@ const Models = (() => {
   const FORT = { x: 0, z: -58, y: 31 };
   /* rocks standing off the point: x, z, radius, height */
   const STACKS = [[-16, 37, 10, 12.5], [2, 47, 7.5, 8.5], [-29, 27, 6.5, 6], [17, 34, 6, 5.5], [-6, 60, 5, 4.2], [-52, -14, 7, 6.5]];
-  function landH(x, z) { let h = landBase(x, z); if (z > -30) for (const s of STACKS) { const d = Math.hypot((x - s[0]) * (1 + .25 * Math.sin(s[0])), z - s[1]) / s[2]; if (d < 1.5) { const n = (fbm(x * .19 + s[0], z * .19, 4) - .5), q = d + n * .75; let y = s[3] * (1 - Wave.sst(.45, 1.12, q)) + n * 5 * (d < 1 ? 1 : 0) - 3 * Wave.sst(.9, 1.3, q); y = ledge(y, 1.5, .6); h = Math.max(h, y); } } return h; }
+  function landH(x, z) { let h = landBase(x, z); if (z > -30) for (const s of STACKS) { const d = Math.hypot((x - s[0]) * (1 + .25 * Math.sin(s[0])), z - s[1]) / s[2]; if (d < 1.5) { const n = (fbm(x * .19 + s[0], z * .19, 4) - .5), q = d + n * .75; let y = s[3] * (1 - Wave.sst(.45, 1.12, q)) + n * 5 * (d < 1 ? 1 : 0) - 3 * Wave.sst(.9, 1.3, q); y = ledge(y, 1.5, .6); h = Math.max(h, y); } } { const u = (x + 45.3) * -.9 + (z - 6.9) * .436, v = (x + 45.3) * .436 + (z - 6.9) * .9, d = Math.max(Math.abs(u) / (u > 0 ? 5.4 : 11), Math.abs(v) / (4.0 - Math.min(0, u) * .35)); if (d < 1.4) h = Math.max(h, 1.95 - 5 * Wave.sst(.86, 1.22, d + (fbm(x * .5, z * .5, 3) - .5) * .25)); } return h; }
   /* limestone lies in flat beds: heights gather on ledges with steep steps between */
   const ledge = (h, st, k) => { const t = h / st, f = t - Math.floor(t); return h + ((Math.floor(t) + Wave.sst(.42, .92, f)) * st - h) * k; };
   function landBase(x, z) {

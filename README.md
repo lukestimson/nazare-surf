@@ -13,7 +13,7 @@ A big wave surfing game set at Praia do Norte, Nazaré, Portugal. Waves up to 10
 
 Your first rides, on the surfboard and on the foil, come with a short lesson that waits for you at each step.
 
-- **Lighthouse:** a rescue ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
+- **Lighthouse:** run off the rocks under the fort, jump onto the sled behind a jet ski and ride out through the first swell. Then the ski tows you in. Pick a side, stay ahead of the lip and ride to the lighthouse.
 - **Endless:** the same wave with no finish line.
 - **Contest:** three lighthouse waves against seven invented rivals. Your best two scores count.
 - **Free world:** open sea with endless waves. Ride anywhere, launch off a face, land behind it and jump the next one. A crash costs you a moment, not the session.
@@ -68,6 +68,7 @@ Then visit http://localhost:8000.
 | 1, 2, 3, 4, 5 | First person, chase, wide, lighthouse, in the water |
 | Mouse wheel, plus, minus | Wider or narrower field of view |
 | Comma, period | Less or more Spidey-Verse |
+| Enter | Skip the ride out |
 | V, F, R, P, M | Look back, photo mode, restart, pause, mute |
 
 On the hydrofoil:

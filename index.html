@@ -130,6 +130,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
 .touch #stats>div:nth-child(n+4),.touch .goals li:not(.nx):not(.ct):not(.ch){display:none}.touch .stats{margin:12px 0}.touch .goals{margin-bottom:14px}.touch .goals li.nx:not(.ct):not(.ch)::before{content:"Next:";width:auto;height:auto;border:0;background:none;color:#8ff0e2}.touch .goals li.nx:not(.ct):not(.ch){color:#cfe0e2}
 @media(max-width:820px){.mis.touch #over{background:#160b3acc}}
 @media(max-height:480px){.touch #pop,.touch #hint,.touch #dare,.touch.sea #dare,.touch.foil #hint,.mis.touch #hint{top:15%}.touch #tow{top:calc(15% + 46px)}.touch #pJump{bottom:18px}.touch #pStall{bottom:108px}.touch #pTuck{bottom:16px}}
+#bSkip{display:none}.intro #bSkip{display:block;position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));background:#05222f73;padding:0 18px;border-radius:8px}.intro #hud .tl,.intro #hud .tr,.intro #hud .bl,.intro #route,.intro #waves,.intro #map,.intro #dare,.intro #pTuck,.intro #pStall,.aboard #pJump,.intro #edge{display:none!important}.intro #hud::before{opacity:.5}
 </style>
 </head>
 <body>
@@ -143,7 +144,7 @@ fieldset{border:0;margin:0;padding:0}legend{padding:0;font-size:14px;color:#cfe0
     <button class="ic" id="bSnd" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wv" d="M16 9q2 3 0 6M19 6q4 6 0 12"/></svg></button>
     <button class="ic" id="bPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
-  <div id="pop" aria-live="polite"></div>
+  <button id="bSkip">Skip</button><div id="pop" aria-live="polite"></div>
   <div id="dare" hidden><span></span><b></b><u><i></i></u></div>
   <div id="tow"><s></s><i></i></div>
   <div id="hint"></div>
